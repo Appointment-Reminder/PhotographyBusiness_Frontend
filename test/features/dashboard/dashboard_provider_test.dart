@@ -57,11 +57,8 @@ const _figures = BusinessFigures(
   bookedRevenue: 1500,
   appointmentsMade: 12,
   appointmentsBooked: 20,
-  commissionPayable: 300,
   ownerTake: 250,
   ownerTakeDeposit: 150,
-  ownerTakeShooting: 80,
-  ownerTakeAddons: 20,
   averageAppointmentValue: 125,
   unresolvedAddons: 0,
   commissionsAboveBalance: 0,
@@ -76,11 +73,8 @@ BusinessFigures _figs({
   double bookedRevenue = 1500,
   int appointmentsMade = 12,
   int appointmentsBooked = 20,
-  double commissionPayable = 300,
   double? ownerTake = 250,
   double ownerTakeDeposit = 150,
-  double ownerTakeShooting = 80,
-  double ownerTakeAddons = 20,
   double averageAppointmentValue = 125,
   int unresolvedAddons = 0,
   int commissionsAboveBalance = 0,
@@ -93,11 +87,8 @@ BusinessFigures _figs({
       bookedRevenue: bookedRevenue,
       appointmentsMade: appointmentsMade,
       appointmentsBooked: appointmentsBooked,
-      commissionPayable: commissionPayable,
       ownerTake: ownerTake,
       ownerTakeDeposit: ownerTakeDeposit,
-      ownerTakeShooting: ownerTakeShooting,
-      ownerTakeAddons: ownerTakeAddons,
       averageAppointmentValue: averageAppointmentValue,
       unresolvedAddons: unresolvedAddons,
       commissionsAboveBalance: commissionsAboveBalance,
@@ -107,6 +98,8 @@ const _me = MemberRow(
   memberId: 7,
   name: 'Noah',
   income: 400,
+  shootingIncome: 60,
+  addonsIncome: 10,
   bookedRevenue: 250,
   appointmentsMade: 3,
   appointmentsBooked: 5,
@@ -121,6 +114,7 @@ const _other = MemberRow(
   memberId: 8,
   name: 'Olivia Martin',
   income: 200,
+  shootingIncome: 80,
   bookedRevenue: 300,
   appointmentsMade: 2,
   appointmentsBooked: 4,
@@ -155,7 +149,6 @@ Comparison _comparison({
   double? booked = -5,
   double? appointments,
   double? appointmentsBooked = 12,
-  double? commission = 20,
   double? ownerTake = 5,
   double previousAverage = 100,
 }) =>
@@ -166,7 +159,6 @@ Comparison _comparison({
       bookedRevenueChange: booked,
       appointmentsMadeChange: appointments,
       appointmentsBookedChange: appointmentsBooked,
-      commissionPayableChange: commission,
       ownerTakeChange: ownerTake,
       previousAverageAppointmentValue: previousAverage,
     );
@@ -363,9 +355,6 @@ void main() {
       expect(s.appointments!.changePercent, isNull);
       expect(s.appointments!.showChange, isTrue);
       expect(s.appointments!.tone, ChangeTone.neutral);
-      expect(s.commissionPayable!.value, 300);
-      expect(s.commissionPayable!.changePercent, 20);
-      expect(s.commissionPayable!.tone, ChangeTone.neutral);
       expect(s.previousFrom, _d(2026, 9, 1));
       expect(s.previousTo, _d(2026, 9, 30));
     });
@@ -395,26 +384,15 @@ void main() {
       final s = await loaded();
 
       expect(s.totalIncome!.kpi.showChange, isFalse);
-      expect(s.commissionPayable!.showChange, isFalse);
       expect(s.appointmentsBooked!.showChange, isFalse);
       expect(s.previousFrom, isNull);
     });
 
-    test('Business earnings shows the owner take with its change', () async {
-      repo.overview = Overview(business: _figures, comparison: _comparison(ownerTake: 8));
-      final s = await loaded();
-
-      expect(s.businessEarnings!.kpi.label, 'Business earnings');
-      expect(s.businessEarnings!.kpi.value, 250);
-      expect(s.businessEarnings!.kpi.changePercent, 8);
-    });
-
-    test('Business earnings is hidden when the owner take is null (an admin)', () async {
+    test('the owner has no Business earnings card, an admin has no earnings card of the owner', () async {
       repo.overview = Overview(business: _figs(ownerTake: null), comparison: _comparison());
       final s = await loaded();
 
-      expect(s.businessEarnings, isNull);
-      expect(s.commissionPayable, isNotNull);
+      expect(s.ownerEarnings, isNull);
       expect(s.totalIncome, isNotNull);
     });
 
@@ -472,35 +450,65 @@ void main() {
     });
 
     test('My earnings splits the logged-in Member commission by Income source', () async {
-      repo.overview = const Overview(business: _figures, members: [_me, _other], myMemberId: 7);
+      repo.overview = Overview(business: _figs(ownerTake: null), members: const [_me, _other], myMemberId: 7);
       final s = await loaded();
       final split = s.myEarnings!.split;
 
       expect((split.deposit, split.session, split.addons), (10, 60, 10));
       expect(s.myEarnings!.mismatch, isFalse);
     });
+  });
 
-    test('Business earnings splits the owner take by Income source', () async {
-      repo.overview = const Overview(business: _figures, members: [_me, _other], myMemberId: 7);
+  group('Owner earnings', () {
+    test('splits the owner take into own shoots, each other Member and the deposit', () async {
+      repo.overview = Overview(
+          business: _figures, members: const [_me, _other], myMemberId: 7, comparison: _comparison(ownerTake: 8));
       final s = await loaded();
-      final split = s.businessEarnings!.split;
+      final e = s.ownerEarnings!;
 
-      expect((split.deposit, split.session, split.addons), (150, 80, 20));
-      expect(s.businessEarnings!.mismatch, isFalse);
+      expect(e.total.label, 'My earnings');
+      expect(e.total.value, 250);
+      expect(e.total.changePercent, 8);
+      expect(e.myShooting, 70);
+      expect(e.members.map((m) => (m.name, m.amount)), [('Olivia Martin', 30)]);
+      expect(e.deposit, 150);
+      expect(e.mismatch, isFalse);
+      expect(s.myEarnings, isNull);
     });
 
-    test('an earnings split that does not add up to its total is flagged', () async {
-      repo.overview = Overview(business: _figs(ownerTake: 300), members: const [_me], myMemberId: 7);
-      final s = await loaded();
+    test('lists one slice per other Member and the unassigned shoots the Business keeps', () async {
+      repo.overview = Overview(
+        business: _figs(ownerTake: 340),
+        members: const [
+          _me,
+          _other,
+          _idle,
+          MemberRow(name: '', income: 40, shootingIncome: 30, addonsIncome: 10, bookedRevenue: 0, appointmentsMade: 0, commissionEarned: 0),
+        ],
+        myMemberId: 7,
+      );
+      final e = (await loaded()).ownerEarnings!;
 
-      expect(s.businessEarnings!.mismatch, isTrue);
-      expect(s.myEarnings!.mismatch, isFalse);
+      expect(e.members.map((m) => (m.name, m.amount)), [('Olivia Martin', 30), ('Emma Davis', 0), ('Unassigned', 40)]);
+    });
+
+    test('a split that does not add up to the owner take is flagged, not adjusted', () async {
+      repo.overview = Overview(business: _figs(ownerTake: 300), members: const [_me, _other], myMemberId: 7);
+      final e = (await loaded()).ownerEarnings!;
+
+      expect(e.mismatch, isTrue);
+      expect(e.total.value, 300);
+    });
+
+    test('an admin gets none', () async {
+      repo.overview = Overview(business: _figs(ownerTake: null), members: const [_me, _other], myMemberId: 7);
+      expect((await loaded()).ownerEarnings, isNull);
     });
   });
 
   group('My earnings', () {
     test("is the commission earned on the logged-in Member's row", () async {
-      repo.overview = const Overview(business: _figures, members: [_other, _me], myMemberId: 7);
+      repo.overview = Overview(business: _figs(ownerTake: null), members: const [_other, _me], myMemberId: 7);
       final s = await loaded();
 
       expect(s.myEarnings!.kpi.label, 'My earnings');
@@ -542,8 +550,7 @@ void main() {
       expect(s.averageAppointmentValue!.value, 83);
       expect(s.averageAppointmentValue!.deltaAmount, isNull);
       expect(s.totalIncome, isNull);
-      expect(s.businessEarnings, isNull);
-      expect(s.commissionPayable, isNull);
+      expect(s.ownerEarnings, isNull);
       expect(s.bookedRevenue!.showChange, isFalse);
       expect(s.appointmentsBooked!.showChange, isFalse);
       expect(s.members, isEmpty);
@@ -639,11 +646,8 @@ void main() {
           bookedRevenue: 0,
           appointmentsMade: 0,
           appointmentsBooked: 0,
-          commissionPayable: 0,
           ownerTake: 0,
           ownerTakeDeposit: 0,
-          ownerTakeShooting: 0,
-          ownerTakeAddons: 0,
           averageAppointmentValue: 0,
         ),
         series: [SeriesPoint(start: _d(2026, 10, 1), depositIncome: 0, balanceIncome: 0)],
@@ -666,11 +670,8 @@ void main() {
           bookedRevenue: 0,
           appointmentsMade: 0,
           appointmentsBooked: 4,
-          commissionPayable: 0,
           ownerTake: 0,
           ownerTakeDeposit: 0,
-          ownerTakeShooting: 0,
-          ownerTakeAddons: 0,
           averageAppointmentValue: 0,
         ),
       );

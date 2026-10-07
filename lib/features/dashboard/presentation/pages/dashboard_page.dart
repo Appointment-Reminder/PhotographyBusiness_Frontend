@@ -120,7 +120,6 @@ class _Body extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final topCards = [data.myEarnings, data.businessEarnings].whereType<SplitKpi>();
     final bottomCards = [data.bookedRevenue, data.appointments, data.appointmentsBooked, data.averageAppointmentValue].whereType<Kpi>();
     final chart = _ChartPanel(data: data);
 
@@ -143,14 +142,19 @@ class _Body extends ConsumerWidget {
           ]),
           const SizedBox(height: 16),
         ],
-        _Cards([
-          for (final c in topCards) (1, _EarningsCard(card: c, data: data)),
-          if (data.commissionPayable != null) (1, _StatCard(kpi: data.commissionPayable!, data: data)),
-        ]),
-        if (data.totalIncome != null)
-          _Cards([(2, _TotalIncomeCard(card: data.totalIncome!, data: data)), (3, chart)])
-        else
+        if (data.ownerEarnings != null) ...[
+          _Cards([
+            (1, _OwnerEarningsCard(card: data.ownerEarnings!, data: data)),
+            if (data.totalIncome != null) (1, _TotalIncomeCard(card: data.totalIncome!, data: data)),
+          ]),
           _Cards([(1, chart)]),
+        ] else ...[
+          if (data.myEarnings != null) _Cards([(1, _EarningsCard(card: data.myEarnings!, data: data))]),
+          if (data.totalIncome != null)
+            _Cards([(2, _TotalIncomeCard(card: data.totalIncome!, data: data)), (3, chart)])
+          else
+            _Cards([(1, chart)]),
+        ],
         _Cards([for (final k in bottomCards) (1, _StatCard(kpi: k, data: data))]),
         if (data.members.isNotEmpty) _Panel(title: 'Member performance', child: _MembersTable(rows: data.members)),
       ],
@@ -282,6 +286,69 @@ class _EarningsCard extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// The owner's earnings: the total on top, then own shoots, each other Member's share and the deposit.
+class _OwnerEarningsCard extends StatelessWidget {
+  final OwnerEarnings card;
+  final DashboardViewState data;
+  const _OwnerEarningsCard({required this.card, required this.data});
+
+  static const _memberColors = [_addonsColor, _balanceColor, Color(0xFF52525B)];
+
+  @override
+  Widget build(BuildContext context) {
+    final slices = [
+      ('My shooting', card.myShooting, _sessionColor),
+      for (final (i, m) in card.members.indexed) ('${m.name} shooting', m.amount, _memberColors[i % _memberColors.length]),
+      ('Deposit', card.deposit, _depositColor),
+    ];
+    final sum = card.sum;
+
+    Widget line((String, double, Color) slice) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: slice.$3, shape: BoxShape.circle)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(slice.$1, style: AppTextStyles.body14)),
+            SizedBox(
+              width: 80,
+              child: Text(formatAmount(slice.$2), textAlign: TextAlign.right, style: AppTextStyles.body14),
+            ),
+          ]),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _boxDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(card.total.label, style: AppTextStyles.muted14),
+          const SizedBox(height: 8),
+          Text(formatAmount(card.total.value), style: AppTextStyles.heading24),
+          const SizedBox(height: 6),
+          _Change(kpi: card.total, data: data),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 8,
+              child: sum <= 0
+                  ? const ColoredBox(color: _addonsColor)
+                  : Row(children: [
+                      for (final sl in slices.where((s) => s.$2 > 0))
+                        Expanded(flex: (sl.$2 / sum * 1000).round().clamp(1, 1000), child: ColoredBox(color: sl.$3)),
+                    ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final sl in slices) line(sl),
+          if (card.mismatch) const _MismatchNote(),
+        ],
+      ),
+    );
+  }
 }
 
 class _TotalIncomeCard extends StatelessWidget {

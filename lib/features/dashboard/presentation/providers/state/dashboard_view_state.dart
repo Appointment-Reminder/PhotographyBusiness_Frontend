@@ -61,6 +61,36 @@ class SplitKpi extends Equatable {
   List<Object?> get props => [kpi, split];
 }
 
+/// One other Member's slice of the owner's earnings: the Business's share of their shoots.
+class MemberSlice extends Equatable {
+  final String name;
+  final double amount;
+
+  const MemberSlice(this.name, this.amount);
+
+  @override
+  List<Object?> get props => [name, amount];
+}
+
+/// The owner's "My earnings": the Business's take, split into their own shoots,
+/// the Business's share of each other Member's shoots, and the Business's share of deposits.
+class OwnerEarnings extends Equatable {
+  final Kpi total;
+  final double myShooting;
+  final List<MemberSlice> members;
+  final double deposit;
+
+  const OwnerEarnings({required this.total, required this.myShooting, required this.members, required this.deposit});
+
+  double get sum => myShooting + members.fold(0.0, (a, m) => a + m.amount) + deposit;
+
+  /// The slices do not add up to the total.
+  bool get mismatch => (sum - total.value).abs() > 0.005;
+
+  @override
+  List<Object?> get props => [total, myShooting, members, deposit];
+}
+
 class MemberResult extends Equatable {
   final String name;
   final String initials;
@@ -94,8 +124,7 @@ class MemberResult extends Equatable {
 /// the Business Role.
 class DashboardViewState extends Equatable {
   final SplitKpi? myEarnings;
-  final SplitKpi? businessEarnings;
-  final Kpi? commissionPayable;
+  final OwnerEarnings? ownerEarnings;
   final SplitKpi? totalIncome;
   final Kpi? bookedRevenue;
   final Kpi? appointments;
@@ -116,8 +145,7 @@ class DashboardViewState extends Equatable {
 
   const DashboardViewState({
     this.myEarnings,
-    this.businessEarnings,
-    this.commissionPayable,
+    this.ownerEarnings,
     this.totalIncome,
     this.bookedRevenue,
     this.appointments,
@@ -140,12 +168,15 @@ class DashboardViewState extends Equatable {
     Kpi? row(String label, num Function(MemberRow) f) =>
         me == null ? null : Kpi(label: label, value: f(me));
 
-    final myEarnings = me == null
+    final isOwner = b?.ownerTake != null;
+    final myEarnings = me == null || isOwner
         ? null
         : SplitKpi(
             Kpi(label: 'My earnings', value: me.commissionEarned),
             IncomeSplit(deposit: me.commissionDeposit, session: me.commissionShooting, addons: me.commissionAddons),
           );
+
+    final ownerEarnings = isOwner ? _ownerEarnings(o, b!, c, me) : null;
 
     final businessSplit = b == null
         ? null
@@ -167,13 +198,12 @@ class DashboardViewState extends Equatable {
     final chart = o.series ?? const <SeriesPoint>[];
     final values = <num>[
       if (myEarnings != null) myEarnings.kpi.value,
+      if (ownerEarnings != null) ownerEarnings.total.value,
       if (b != null) ...[
         b.totalIncome,
         b.bookedRevenue,
         b.appointmentsMade,
         b.appointmentsBooked,
-        b.commissionPayable,
-        b.ownerTake ?? 0,
       ],
       if (b == null && bookedRevenue != null) bookedRevenue.value,
       if (b == null && appointments != null) appointments.value,
@@ -184,15 +214,7 @@ class DashboardViewState extends Equatable {
 
     return DashboardViewState(
       myEarnings: myEarnings,
-      businessEarnings: b?.ownerTake == null
-          ? null
-          : SplitKpi(
-              _kpi('Business earnings', b!.ownerTake!, c, c?.ownerTakeChange, goodWhenUp: true),
-              IncomeSplit(deposit: b.ownerTakeDeposit, session: b.ownerTakeShooting, addons: b.ownerTakeAddons),
-            ),
-      commissionPayable: b == null
-          ? null
-          : _kpi('Commission payable', b.commissionPayable, c, c?.commissionPayableChange, goodWhenUp: false),
+      ownerEarnings: ownerEarnings,
       totalIncome: b == null
           ? null
           : SplitKpi(_kpi('Total income', b.totalIncome, c, c?.totalIncomeChange, goodWhenUp: true), businessSplit!),
@@ -207,6 +229,27 @@ class DashboardViewState extends Equatable {
       unresolvedAddons: b?.unresolvedAddons ?? 0,
       commissionsAboveBalance: b?.commissionsAboveBalance ?? 0,
       isEmpty: noActivity,
+    );
+  }
+
+  /// Own shoots are gross (the owner pays no commission to themselves). Every other assigned
+  /// Member gets a slice; the unassigned shoots, which the Business keeps, only when there are any.
+  static OwnerEarnings _ownerEarnings(Overview o, BusinessFigures b, Comparison? c, MemberRow? me) {
+    final others = [
+      for (final m in o.members)
+        if (m != me && !m.isUnassigned) m,
+    ];
+    return OwnerEarnings(
+      total: _kpi('My earnings', b.ownerTake!, c, c?.ownerTakeChange, goodWhenUp: true),
+      myShooting: me == null ? 0 : me.shootingIncome + me.addonsIncome,
+      members: [
+        for (final m in others)
+          MemberSlice(m.name, m.shootingIncome + m.addonsIncome - m.commissionShooting - m.commissionAddons),
+        for (final m in o.members)
+          if (m.isUnassigned && m.shootingIncome + m.addonsIncome > 0)
+            MemberSlice('Unassigned', m.shootingIncome + m.addonsIncome),
+      ],
+      deposit: b.ownerTakeDeposit,
     );
   }
 
@@ -285,8 +328,7 @@ class DashboardViewState extends Equatable {
   @override
   List<Object?> get props => [
         myEarnings,
-        businessEarnings,
-        commissionPayable,
+        ownerEarnings,
         totalIncome,
         bookedRevenue,
         appointments,

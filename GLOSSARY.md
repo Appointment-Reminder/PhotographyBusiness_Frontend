@@ -36,15 +36,11 @@
 
 **Team**: The Business Members of the Selected Business, as labelled in the app (not the login User), with the Member Commissions and Add-on Commissions each one earns.
 
-**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and commission payable, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
+**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and earnings, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
 
 **Timeframe**: The inclusive range of days a Dashboard covers; it opens on the current month.
 
-**My earnings**: The commission the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row.
-
-**Business earnings (Owner take)**: What the Business keeps after paying its Members over the Timeframe; visible to the owner only.
-
-**Commission payable**: The total commission the Business owes all its Members over the Timeframe.
+**My earnings**: What the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row. For a photographer or admin it is their commission. For the owner it is what the Business keeps, split into their own shoots (shooting and add-ons income), the Business's share of each other Member's shoots, and the Business's share of deposits.
 
 **Income source**: One of the three parts money is received as: Deposit, Shooting session (the balance paid on the Package) or Add-ons.
 
