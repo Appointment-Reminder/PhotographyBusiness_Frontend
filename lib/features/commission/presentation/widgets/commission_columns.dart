@@ -43,6 +43,12 @@ class CommissionColumns extends ConsumerStatefulWidget {
 
 class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
   bool _adding = false;
+  CommissionVersion? _editing;
+
+  void _closeForm() => setState(() {
+        _adding = false;
+        _editing = null;
+      });
 
   @override
   void initState() {
@@ -55,6 +61,7 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.memberId != widget.memberId || oldWidget.provider != widget.provider) {
       _adding = false;
+      _editing = null;
       _showMember();
     }
   }
@@ -64,7 +71,7 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
       });
 
   void _selectItem(int itemId) {
-    setState(() => _adding = false);
+    _closeForm();
     ref.read(widget.provider.notifier).showItem(itemId);
   }
 
@@ -171,7 +178,13 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColumnHeader('Commission history',
-            onAdd: canAdd ? () => setState(() => _adding = !_adding) : null),
+            onAdd: canAdd
+                ? () => setState(() {
+                      // "+" always means add: leave edit mode if active.
+                      _adding = _editing != null || !_adding;
+                      _editing = null;
+                    })
+                : null),
         if (s.historyError != null) _message(s.historyError!, isError: true),
         Expanded(
           child: s.loadingHistory
@@ -190,25 +203,36 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
                           from: formatDate(version.effectiveFrom),
                           amount: commissionLabel(version),
                           status: s.statusOf(version, now),
+                          onEdit: () => setState(() {
+                            _adding = false;
+                            _editing = version;
+                          }),
                         );
                       },
                     ),
         ),
-        if (_adding)
-          CommissionForm(
-            key: ValueKey((s.memberId, s.itemId)),
-            onSubmit: (amount, isPercentage, effectiveFrom) =>
-                ref.read(widget.provider.notifier).add(
-                      amount: amount,
-                      isPercentage: isPercentage,
-                      effectiveFrom: effectiveFrom,
-                    ),
-            onClose: () => setState(() => _adding = false),
-            startDates: s.startDates,
-            initialStartDate: s.defaultStartDate,
-            pricesError: s.pricesError,
-          ),
+        if (_adding || _editing != null) _buildForm(s),
       ],
+    );
+  }
+
+  Widget _buildForm(CommissionBoardState s) {
+    final notifier = ref.read(widget.provider.notifier);
+    final editing = _editing;
+    return CommissionForm(
+      key: ValueKey((s.memberId, s.itemId, editing?.id)),
+      editing: editing,
+      startDates: s.startDates,
+      initialStartDate: s.defaultStartDate,
+      pricesError: s.pricesError,
+      onSubmit: (amount, isPercentage, effectiveFrom) => editing == null
+          ? notifier.add(
+              amount: amount,
+              isPercentage: isPercentage,
+              effectiveFrom: effectiveFrom,
+            )
+          : notifier.correct(editing, amount: amount, isPercentage: isPercentage),
+      onClose: _closeForm,
     );
   }
 

@@ -50,4 +50,11 @@ abstract class CommissionSource {
     required bool isPercentage,
     required DateTime effectiveFrom,
   });
+
+  /// Corrects the version [id] in place; its start date does not change.
+  Future<Either<Failure, void>> correct({
+    required int id,
+    required int amount,
+    required bool isPercentage,
+  });
 }

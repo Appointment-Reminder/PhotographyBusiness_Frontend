@@ -9,13 +9,22 @@ class CommissionHistoryRow extends StatelessWidget {
   final String from;
   final String amount;
   final CommissionStatus status;
+  final VoidCallback onEdit;
 
   const CommissionHistoryRow({
     super.key,
     required this.from,
     required this.amount,
     required this.status,
+    required this.onEdit,
   });
+
+  Widget _action(IconData icon, String tooltip, VoidCallback onTap) => IconButton(
+        onPressed: onTap,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 14, color: AppColors.mutedText),
+        visualDensity: VisualDensity.compact,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +60,8 @@ class CommissionHistoryRow extends StatelessWidget {
           ),
           Text(amount,
               style: AppTextStyles.mono12.copyWith(color: color, fontWeight: FontWeight.w500)),
+          const SizedBox(width: 8),
+          _action(Icons.edit_outlined, 'Edit', onEdit),
         ],
       ),
     );

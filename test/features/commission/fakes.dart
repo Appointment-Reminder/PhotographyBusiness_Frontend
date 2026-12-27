@@ -44,6 +44,24 @@ class FakeMemberAdminRepository implements MemberAdminRepository {
   }
 
   @override
+  Future<Either<Failure, MemberCommission>> updateMemberCommission({
+    required int id,
+    required int commissionAmount,
+    required bool commissionIsPercentage,
+  }) async {
+    calls.add('update $id $commissionAmount ${commissionIsPercentage ? '%' : 'EUR'}');
+    if (failSave != null) return Left(ServerFailure(failSave!));
+    final i = commissions.indexWhere((c) => c.id == id);
+    final old = commissions[i];
+    commissions[i] = commission(id, old.effectivefrom,
+        member: old.businessMemberId,
+        package: old.packageId,
+        amount: commissionAmount,
+        percent: commissionIsPercentage);
+    return Right(commissions[i]);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

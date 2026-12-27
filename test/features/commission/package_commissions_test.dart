@@ -224,4 +224,44 @@ void main() {
       expect(historyIds(), [1]);
     });
   });
+
+  group('correcting a version', () {
+    setUp(() async {
+      commissions.commissions.addAll([
+        commission(1, DateTime(2026, 1, 1), amount: 10),
+        commission(2, DateTime(2026, 6, 1), amount: 20),
+      ]);
+      await board.showMember(5);
+    });
+
+    test('saves the amount and percentage flag in place', () async {
+      final error = await board.correct(board.state.history.last,
+          amount: '30', isPercentage: true);
+
+      expect(error, isNull);
+      expect(commissions.calls, ['update 2 30 %']);
+      expect(historyIds(), [1, 2]);
+      expect(board.state.history.last.effectiveFrom, DateTime(2026, 6, 1));
+      expect(board.state.current![1]!.amount, 30);
+    });
+
+    test('rejects a bad amount without calling the backend', () async {
+      expect(
+          await board.correct(board.state.history.last,
+              amount: 'x', isPercentage: true),
+          isNotNull);
+      expect(commissions.calls, isEmpty);
+    });
+
+    test('a backend error is returned and the previous values are kept', () async {
+      commissions.failSave = 'refused';
+      final before = board.state;
+
+      final error = await board.correct(board.state.history.last,
+          amount: '30', isPercentage: true);
+
+      expect(error, 'refused');
+      expect(board.state, before);
+    });
+  });
 }

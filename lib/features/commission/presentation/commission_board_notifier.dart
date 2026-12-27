@@ -194,6 +194,18 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     return _afterWrite(result.fold((f) => f.message, (_) => null));
   }
 
+  Future<String?> correct(
+    CommissionVersion version, {
+    required String amount,
+    required bool isPercentage,
+  }) async {
+    final value = _parseAmount(amount);
+    if (value == null) return _badAmount;
+    final result =
+        await source.correct(id: version.id, amount: value, isPercentage: isPercentage);
+    return _afterWrite(result.fold((f) => f.message, (_) => null));
+  }
+
   static const _badAmount = 'Enter a whole number, 0 or more';
 
   int? _parseAmount(String text) {

@@ -84,6 +84,18 @@ class PackageCommissionSource implements CommissionSource {
         effectiveFrom: effectiveFrom,
       );
 
+  @override
+  Future<Either<Failure, void>> correct({
+    required int id,
+    required int amount,
+    required bool isPercentage,
+  }) =>
+      commissions.updateMemberCommission(
+        id: id,
+        commissionAmount: amount,
+        commissionIsPercentage: isPercentage,
+      );
+
   Future<Either<Failure, List<MemberCommission>>> _ofMember(int memberId) async {
     final listed = await commissions.getBusinessCommissions(businessId: businessId);
     return listed.map((all) => all.where((c) => c.businessMemberId == memberId).toList());
