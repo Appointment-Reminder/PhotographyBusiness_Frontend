@@ -77,6 +77,18 @@ class AddonRemoteDatasource {
     return [for (final j in r.data as List) addonCommissionFromJson(j)];
   }
 
+  Future<List<AddonCommission>> getAddonCommissionHistory({
+    required int addonId,
+    required int memberId,
+  }) async {
+    final r = await client.get('/business/addons/$addonId/members/$memberId/commissions');
+    return [for (final j in r.data as List) addonCommissionFromJson(j)];
+  }
+
+  Future<void> deleteAddonCommission(int commissionId) async {
+    await client.delete('/business/addons/commissions/$commissionId');
+  }
+
   Future<AddonCommission> updateAddonCommission({
     required int id,
     required int commissionAmount,

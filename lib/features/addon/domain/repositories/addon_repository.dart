@@ -37,6 +37,14 @@ abstract class AddonRepository {
     required int memberId,
   });
 
+  /// Every commission version of the Member on the Add-on. Owner and admin only.
+  Future<Either<Failure, List<AddonCommission>>> getAddonCommissionHistory({
+    required int addonId,
+    required int memberId,
+  });
+
+  Future<Either<Failure, void>> deleteAddonCommission(int commissionId);
+
   /// Corrects the commission version [id] in place, without a new dated version.
   Future<Either<Failure, AddonCommission>> updateAddonCommission({
     required int id,

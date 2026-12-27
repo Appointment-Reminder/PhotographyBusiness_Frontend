@@ -112,7 +112,8 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
             ],
           ),
         ),
-        if (s.error != null) _message(s.error!, isError: true),
+        for (final error in {s.error, s.currentError}.nonNulls)
+          _message(error, isError: true),
         Expanded(
           child: s.items.isEmpty
               ? Center(

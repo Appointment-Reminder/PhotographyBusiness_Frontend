@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photography_business_frontend/core/presentation/theme/app_text_styles.dart';
-import 'package:photography_business_frontend/features/addon/presentation/providers/addon_providers.dart';
 import 'package:photography_business_frontend/features/commission/presentation/commission_providers.dart';
 import 'package:photography_business_frontend/features/commission/presentation/widgets/commission_columns.dart';
 import 'package:photography_business_frontend/features/business/domain/entities/business_member.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
-import 'package:photography_business_frontend/features/package/presentation/widgets/commission/member_commission_card.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/member/member_list_card.dart';
 
 class TeamCommissionsView extends ConsumerStatefulWidget {
@@ -24,7 +22,6 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
   /// Packages | Add-ons side of the member panel. Held here, not per Member,
   /// so it survives selecting another Member.
   bool _showAddons = false;
-  int _addonRowRevision = 0;
 
   static const _inviteRoles = ['photographer', 'assistant', 'admin'];
 
@@ -45,72 +42,6 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
     )).toList();
   }
 
-  void _selectMember(String id) {
-    setState(() => _selectedId = id);
-    if (_showAddons) _loadAddonCommissions();
-  }
-
-  void _loadAddonCommissions() {
-    final id = _selectedId;
-    if (id == null) return;
-    Future.microtask(() => ref.read(memberAddonCommissionProvider.notifier).loadForMember(
-          businessId: widget.businessId,
-          memberId: int.parse(id),
-        ));
-  }
-
-  void _setSide(bool addons) {
-    if (addons == _showAddons) return;
-    setState(() => _showAddons = addons);
-    if (addons) _loadAddonCommissions();
-  }
-
-  Future<void> _saveAddonCommission(int memberId, int addonId, String value, bool isPercentage) async {
-    final error = await ref.read(memberAddonCommissionProvider.notifier).save(
-          memberId: memberId,
-          addonId: addonId,
-          value: value,
-          isPercentage: isPercentage,
-        );
-    if (error != null && mounted) {
-      // Rebuild the fields so they show the kept previous value.
-      setState(() => _addonRowRevision++);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-    }
-  }
-
-  Widget _buildAddonCommissionsCard(MemberData selected) {
-    final s = ref.watch(memberAddonCommissionProvider);
-    final memberId = int.parse(selected.id);
-    final commissions = [
-      for (final a in s.addons)
-        CommissionData(
-          packageId: a.id.toString(),
-          packageName: a.name,
-          categoryName: '',
-          categoryId: 0,
-          value: s.commissionFor(memberId, a.id).commissionAmount.toString(),
-          isPercent: s.commissionFor(memberId, a.id).commissionIsPercentage,
-        ),
-    ];
-    return MemberCommissionsCard(
-      memberName: selected.name,
-      memberRole: selected.role,
-      memberEmail: selected.email,
-      commissions: commissions,
-      itemLabel: 'Add-on',
-      showCategory: false,
-      rowRevision: _addonRowRevision,
-      headerAction: _sideSwitch(),
-      statusMessage: s.isLoading ? 'Loading add-on commissions…' : s.error,
-      onValueChanged: (addonId, value) => _saveAddonCommission(
-          memberId, int.parse(addonId), value, s.commissionFor(memberId, int.parse(addonId)).commissionIsPercentage),
-      onTypeChanged: (addonId, isPercent) => _saveAddonCommission(memberId, int.parse(addonId),
-          s.commissionFor(memberId, int.parse(addonId)).commissionAmount.toString(), isPercent),
-      onRemove: (_) {},
-    );
-  }
-
   Widget _sideSwitch() => SegmentedButton<bool>(
         showSelectedIcon: false,
         style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -119,7 +50,7 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
           ButtonSegment(value: true, label: Text('Add-ons')),
         ],
         selected: {_showAddons},
-        onSelectionChanged: (v) => _setSide(v.first),
+        onSelectionChanged: (v) => setState(() => _showAddons = v.first),
       );
 
   Future<void> _handleInvite(String email, String role) =>
@@ -184,7 +115,7 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
           members: members,
           selectedId: _selectedId!,
           editingId: _editingId,
-          onSelect: _selectMember,
+          onSelect: (id) => setState(() => _selectedId = id),
           onEditTap: (id) => setState(() {
             _editingId = id;
           }),
@@ -195,18 +126,18 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
         ),
         const SizedBox(width: 20),
         Expanded(
-          child: _showAddons
-              ? _buildAddonCommissionsCard(selected)
-              : SizedBox(
-                  height: 480,
-                  child: CommissionColumns(
-                    provider: packageCommissionBoardProvider(widget.businessId),
-                    memberId: int.parse(selected.id),
-                    itemLabel: 'Package',
-                    noneLabel: 'none',
-                    header: _sideSwitch(),
-                  ),
-                ),
+          child: SizedBox(
+            height: 480,
+            child: CommissionColumns(
+              provider: _showAddons
+                  ? addonCommissionBoardProvider(widget.businessId)
+                  : packageCommissionBoardProvider(widget.businessId),
+              memberId: int.parse(selected.id),
+              itemLabel: _showAddons ? 'Add-on' : 'Package',
+              noneLabel: _showAddons ? '0 EUR' : 'none',
+              header: _sideSwitch(),
+            ),
+          ),
         ),
       ],
     );

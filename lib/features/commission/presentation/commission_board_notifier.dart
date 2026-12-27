@@ -38,7 +38,10 @@ class CommissionBoardState extends Equatable {
   final String? pricesError;
   final bool loadingItems;
   final bool loadingHistory;
+
+  /// Why the items could not be listed.
   final String? error;
+  final String? currentError;
   final String? historyError;
 
   const CommissionBoardState({
@@ -52,6 +55,7 @@ class CommissionBoardState extends Equatable {
     this.loadingItems = false,
     this.loadingHistory = false,
     this.error,
+    this.currentError,
     this.historyError,
   });
 
@@ -92,6 +96,7 @@ class CommissionBoardState extends Equatable {
     bool? loadingItems,
     bool? loadingHistory,
     String? Function()? error,
+    String? Function()? currentError,
     String? Function()? historyError,
   }) =>
       CommissionBoardState(
@@ -105,6 +110,7 @@ class CommissionBoardState extends Equatable {
         loadingItems: loadingItems ?? this.loadingItems,
         loadingHistory: loadingHistory ?? this.loadingHistory,
         error: error != null ? error() : this.error,
+        currentError: currentError != null ? currentError() : this.currentError,
         historyError: historyError != null ? historyError() : this.historyError,
       );
 
@@ -120,6 +126,7 @@ class CommissionBoardState extends Equatable {
         loadingItems,
         loadingHistory,
         error,
+        currentError,
         historyError,
       ];
 }
@@ -144,6 +151,7 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
       loadingItems: true,
       loadingHistory: true,
       error: () => null,
+      currentError: () => null,
       historyError: () => null,
     );
     final listed = await source.items();
@@ -229,8 +237,9 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     final result = await source.currentFor(memberId, now());
     if (!mounted || state.memberId != memberId) return;
     result.fold(
-      (f) => state = state.copyWith(current: () => null, error: () => f.message),
-      (current) => state = state.copyWith(current: () => current),
+      (f) => state = state.copyWith(current: () => null, currentError: () => f.message),
+      (current) =>
+          state = state.copyWith(current: () => current, currentError: () => null),
     );
   }
 

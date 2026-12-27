@@ -105,9 +105,19 @@ void main() {
       await board.showMember(5);
 
       expect(board.state.current, isNull);
-      expect(board.state.error, 'boom');
+      expect(board.state.currentError, 'boom');
       expect(board.state.historyError, 'boom');
     });
+  });
+
+  test('a commission read that works again clears its error', () async {
+    commissions.failListing = 'boom';
+    await board.showMember(5);
+    commissions.failListing = null;
+
+    await board.showMember(5);
+
+    expect(board.state.currentError, isNull);
   });
 
   group('adding a version', () {
