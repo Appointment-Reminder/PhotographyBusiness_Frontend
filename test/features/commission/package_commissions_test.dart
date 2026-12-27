@@ -1,0 +1,167 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:photography_business_frontend/features/commission/data/package_commission_source.dart';
+import 'package:photography_business_frontend/features/commission/domain/commission_version.dart';
+import 'package:photography_business_frontend/features/commission/presentation/commission_board_notifier.dart';
+
+import 'fakes.dart';
+
+final now = DateTime(2026, 12, 28, 12);
+
+void main() {
+  late FakeMemberAdminRepository commissions;
+  late FakePackageRepository packages;
+  late CommissionBoardNotifier board;
+
+  setUp(() {
+    commissions = FakeMemberAdminRepository();
+    packages = FakePackageRepository();
+    board = CommissionBoardNotifier(
+      source: PackageCommissionSource(
+          businessId: 7, commissions: commissions, packages: packages),
+      now: () => now,
+    );
+  });
+
+  List<int> historyIds() => [for (final v in board.state.history) v.id];
+  CommissionStatus statusOf(int id) =>
+      board.state.statusOf(board.state.history.firstWhere((v) => v.id == id), now);
+
+  group('showing a Member', () {
+    test('lists the Packages with their category and selects the first', () async {
+      await board.showMember(5);
+
+      expect([for (final i in board.state.items) (i.name, i.subtitle)],
+          [('P1', 'Wedding'), ('P2', 'Studio')]);
+      expect(board.state.itemId, 1);
+    });
+
+    test('shows the commission in effect today on each Package, whatever order '
+        'the backend answers in', () async {
+      commissions.commissions.addAll([
+        commission(3, DateTime(2027, 2, 1), amount: 30),
+        commission(2, DateTime(2026, 6, 1), amount: 20),
+        commission(1, DateTime(2026, 1, 1), amount: 10),
+        commission(4, DateTime(2026, 1, 1), member: 6, package: 2),
+      ]);
+
+      await board.showMember(5);
+
+      expect(board.state.current![1]!.amount, 20);
+      expect(board.state.current![2], isNull);
+    });
+
+    test('lists every version by start date and marks current and upcoming', () async {
+      commissions.commissions.addAll([
+        commission(3, DateTime(2027, 2, 1)),
+        commission(1, DateTime(2026, 1, 1)),
+        commission(4, DateTime(2027, 5, 1)),
+        commission(2, DateTime(2026, 6, 1)),
+        commission(9, DateTime(2026, 7, 1), package: 2),
+      ]);
+
+      await board.showMember(5);
+
+      expect(historyIds(), [1, 2, 3, 4]);
+      expect([for (final id in historyIds()) statusOf(id)], [
+        CommissionStatus.past,
+        CommissionStatus.current,
+        CommissionStatus.upcoming,
+        CommissionStatus.upcoming,
+      ]);
+    });
+
+    test('selecting another Package shows its history', () async {
+      commissions.commissions.addAll([
+        commission(1, DateTime(2026)),
+        commission(2, DateTime(2026), package: 2),
+      ]);
+      await board.showMember(5);
+
+      await board.showItem(2);
+
+      expect(historyIds(), [2]);
+    });
+
+    test('keeps the selected Package when the Member changes', () async {
+      await board.showMember(5);
+      await board.showItem(2);
+
+      await board.showMember(6);
+
+      expect(board.state.itemId, 2);
+    });
+
+    test('a failing Package listing is shown as an error', () async {
+      packages.failListing = 'no access';
+
+      await board.showMember(5);
+
+      expect(board.state.error, 'no access');
+    });
+
+    test('a failing commission read is shown, and no Package claims "none"', () async {
+      commissions.failListing = 'boom';
+
+      await board.showMember(5);
+
+      expect(board.state.current, isNull);
+      expect(board.state.error, 'boom');
+      expect(board.state.historyError, 'boom');
+    });
+  });
+
+  group('adding a version', () {
+    setUp(() async {
+      commissions.commissions.add(commission(1, DateTime(2026, 6, 1), amount: 20));
+      await board.showMember(5);
+    });
+
+    test('with a past start date becomes current when it is the latest started', () async {
+      final error = await board.add(
+          amount: '25', isPercentage: true, effectiveFrom: DateTime(2026, 9, 1));
+
+      expect(error, isNull);
+      expect(commissions.calls, ['create 5/1 25 % 2026-09-01T00:00:00.000']);
+      expect(historyIds(), [1, 100]);
+      expect(board.state.current![1]!.amount, 25);
+    });
+
+    test('with a future start date is upcoming and changes nothing today', () async {
+      await board.add(
+          amount: '25', isPercentage: false, effectiveFrom: DateTime(2027, 3, 1));
+
+      expect(statusOf(100), CommissionStatus.upcoming);
+      expect(board.state.current![1]!.amount, 20);
+    });
+
+    test('on a date that already has one is refused without calling the backend', () async {
+      final error = await board.add(
+          amount: '25', isPercentage: false, effectiveFrom: DateTime(2026, 6, 1));
+
+      expect(error, contains('edit that one instead'));
+      expect(commissions.calls, isEmpty);
+    });
+
+    test('rejects amounts that are not whole and positive', () async {
+      for (final bad in ['', 'abc', '-1', '1.5']) {
+        expect(
+            await board.add(
+                amount: bad, isPercentage: false, effectiveFrom: DateTime(2027)),
+            isNotNull,
+            reason: bad);
+      }
+      expect(commissions.calls, isEmpty);
+    });
+
+    test('a backend error is returned and nothing changes', () async {
+      commissions.failSave = 'refused';
+      final before = board.state;
+
+      final error = await board.add(
+          amount: '25', isPercentage: false, effectiveFrom: DateTime(2027));
+
+      expect(error, 'refused');
+      expect(board.state, before);
+    });
+  });
+}

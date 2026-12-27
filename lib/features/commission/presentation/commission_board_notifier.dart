@@ -1,0 +1,196 @@
+import 'package:collection/collection.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../domain/commission_source.dart';
+import '../domain/commission_version.dart';
+
+String formatDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+class CommissionBoardState extends Equatable {
+  final int? memberId;
+  final int? itemId;
+  final List<CommissionItem> items;
+
+  /// The Member's commission in effect, by item id. Null while unknown, so an
+  /// unread commission is never shown as "none".
+  final Map<int, CommissionVersion>? current;
+
+  /// Versions of the selected item for the selected Member, oldest first.
+  final List<CommissionVersion> history;
+  final bool loadingItems;
+  final bool loadingHistory;
+  final String? error;
+  final String? historyError;
+
+  const CommissionBoardState({
+    this.memberId,
+    this.itemId,
+    this.items = const [],
+    this.current,
+    this.history = const [],
+    this.loadingItems = false,
+    this.loadingHistory = false,
+    this.error,
+    this.historyError,
+  });
+
+  CommissionStatus statusOf(CommissionVersion version, DateTime now) {
+    if (version.effectiveFrom.isAfter(now)) return CommissionStatus.upcoming;
+    return version == CommissionVersion.currentOf(history, now)
+        ? CommissionStatus.current
+        : CommissionStatus.past;
+  }
+
+  /// The version starting on the same day as [date], if any.
+  CommissionVersion? versionOn(DateTime date) => history.firstWhereOrNull((v) =>
+      v.effectiveFrom.year == date.year &&
+      v.effectiveFrom.month == date.month &&
+      v.effectiveFrom.day == date.day);
+
+  CommissionBoardState copyWith({
+    int? memberId,
+    int? Function()? itemId,
+    List<CommissionItem>? items,
+    Map<int, CommissionVersion>? Function()? current,
+    List<CommissionVersion>? history,
+    bool? loadingItems,
+    bool? loadingHistory,
+    String? Function()? error,
+    String? Function()? historyError,
+  }) =>
+      CommissionBoardState(
+        memberId: memberId ?? this.memberId,
+        itemId: itemId != null ? itemId() : this.itemId,
+        items: items ?? this.items,
+        current: current != null ? current() : this.current,
+        history: history ?? this.history,
+        loadingItems: loadingItems ?? this.loadingItems,
+        loadingHistory: loadingHistory ?? this.loadingHistory,
+        error: error != null ? error() : this.error,
+        historyError: historyError != null ? historyError() : this.historyError,
+      );
+
+  @override
+  List<Object?> get props => [
+        memberId,
+        itemId,
+        items,
+        current,
+        history,
+        loadingItems,
+        loadingHistory,
+        error,
+        historyError,
+      ];
+}
+
+/// The item and history columns of the Team page, for one side of one Business.
+/// Writes return null on success, or the message to show; on failure the state
+/// is left as it was.
+class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
+  final CommissionSource source;
+  final DateTime Function() now;
+
+  CommissionBoardNotifier({required this.source, this.now = DateTime.now})
+      : super(const CommissionBoardState());
+
+  Future<void> showMember(int memberId) async {
+    state = state.copyWith(
+      memberId: memberId,
+      current: () => null,
+      history: const [],
+      loadingItems: true,
+      loadingHistory: true,
+      error: () => null,
+      historyError: () => null,
+    );
+    final listed = await source.items();
+    if (!mounted || state.memberId != memberId) return;
+    final items = listed.getOrElse(() => const []);
+    state = state.copyWith(
+      items: items,
+      itemId: () => items.any((i) => i.id == state.itemId) ? state.itemId : items.firstOrNull?.id,
+      error: () => listed.fold((f) => f.message, (_) => null),
+    );
+    await Future.wait([_loadCurrent(), _loadHistory()]);
+    if (!mounted || state.memberId != memberId) return;
+    state = state.copyWith(loadingItems: false);
+  }
+
+  Future<void> showItem(int itemId) async {
+    state = state.copyWith(
+      itemId: () => itemId,
+      history: const [],
+      loadingHistory: true,
+      historyError: () => null,
+    );
+    await _loadHistory();
+  }
+
+  Future<String?> add({
+    required String amount,
+    required bool isPercentage,
+    required DateTime effectiveFrom,
+  }) async {
+    final memberId = state.memberId;
+    final itemId = state.itemId;
+    if (memberId == null || itemId == null) return 'Nothing is selected';
+    final value = _parseAmount(amount);
+    if (value == null) return _badAmount;
+    if (state.versionOn(effectiveFrom) != null) {
+      return 'A commission already starts on ${formatDate(effectiveFrom)}: edit that one instead';
+    }
+    final result = await source.create(
+      memberId: memberId,
+      itemId: itemId,
+      amount: value,
+      isPercentage: isPercentage,
+      effectiveFrom: effectiveFrom,
+    );
+    return _afterWrite(result.fold((f) => f.message, (_) => null));
+  }
+
+  static const _badAmount = 'Enter a whole number, 0 or more';
+
+  int? _parseAmount(String text) {
+    final value = int.tryParse(text.trim());
+    return value == null || value < 0 ? null : value;
+  }
+
+  /// Reads both columns again after a successful write.
+  Future<String?> _afterWrite(String? error) async {
+    if (error == null && mounted) await Future.wait([_loadCurrent(), _loadHistory()]);
+    return error;
+  }
+
+  Future<void> _loadCurrent() async {
+    final memberId = state.memberId!;
+    final result = await source.currentFor(memberId, now());
+    if (!mounted || state.memberId != memberId) return;
+    result.fold(
+      (f) => state = state.copyWith(current: () => null, error: () => f.message),
+      (current) => state = state.copyWith(current: () => current),
+    );
+  }
+
+  Future<void> _loadHistory() async {
+    final memberId = state.memberId;
+    final itemId = state.itemId;
+    if (memberId == null || itemId == null) {
+      state = state.copyWith(history: const [], loadingHistory: false);
+      return;
+    }
+    final result = await source.history(memberId: memberId, itemId: itemId);
+    // Another Member or item was selected while this one was being read.
+    if (!mounted || state.memberId != memberId || state.itemId != itemId) return;
+    result.fold(
+      (f) => state = state.copyWith(
+          history: const [], loadingHistory: false, historyError: () => f.message),
+      (versions) => state = state.copyWith(
+          history: CommissionVersion.oldestFirst(versions),
+          loadingHistory: false,
+          historyError: () => null),
+    );
+  }
+}

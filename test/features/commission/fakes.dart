@@ -1,0 +1,93 @@
+import 'package:dartz/dartz.dart';
+import 'package:photography_business_frontend/core/error/failure.dart';
+import 'package:photography_business_frontend/features/business/domain/entities/member_commission.dart';
+import 'package:photography_business_frontend/features/business/domain/repositories/member_admin_repository.dart';
+import 'package:photography_business_frontend/features/package/domain/entities/package.dart';
+import 'package:photography_business_frontend/features/package/domain/entities/package_category.dart';
+import 'package:photography_business_frontend/features/package/domain/repositories/package_repository.dart';
+
+class FakeMemberAdminRepository implements MemberAdminRepository {
+  final calls = <String>[];
+
+  /// Returned in this order, which tests deliberately shuffle.
+  final List<MemberCommission> commissions = [];
+  String? failListing;
+  String? failSave;
+  int nextId = 100;
+
+  @override
+  Future<Either<Failure, List<MemberCommission>>> getBusinessCommissions(
+          {required int businessId}) async =>
+      failListing != null
+          ? Left(ServerFailure(failListing!))
+          : Right([...commissions]);
+
+  @override
+  Future<Either<Failure, MemberCommission>> createMemberCommission({
+    required int businessMemberId,
+    required int packageId,
+    required int commissionAmount,
+    required bool commissionIsPercentage,
+    required DateTime effectiveFrom,
+  }) async {
+    calls.add('create $businessMemberId/$packageId $commissionAmount '
+        '${commissionIsPercentage ? '%' : 'EUR'} ${effectiveFrom.toIso8601String()}');
+    if (failSave != null) return Left(ServerFailure(failSave!));
+    final c = commission(nextId++, effectiveFrom,
+        member: businessMemberId,
+        package: packageId,
+        amount: commissionAmount,
+        percent: commissionIsPercentage);
+    commissions.add(c);
+    return Right(c);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakePackageRepository implements PackageRepository {
+  List<Package> packages = [package(1, category: 10), package(2, category: 11)];
+  String? failListing;
+
+  @override
+  Future<Either<Failure, List<Package>>> getPackagesForBusiness(int businessId) async =>
+      failListing != null ? Left(ServerFailure(failListing!)) : Right(packages);
+
+  @override
+  Future<Either<Failure, List<PackageCategory>>> getPackageCategoriesForBusiness(
+          int businessId) async =>
+      const Right([
+        PackageCategory(id: 10, name: 'Wedding', businessId: 7),
+        PackageCategory(id: 11, name: 'Studio', businessId: 7),
+      ]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Package package(int id, {required int category}) => Package(
+      id: id,
+      businessId: 7,
+      categoryId: category,
+      name: 'P$id',
+      description: '',
+      isActive: true,
+    );
+
+MemberCommission commission(
+  int id,
+  DateTime from, {
+  int member = 5,
+  int package = 1,
+  int amount = 10,
+  bool percent = false,
+}) =>
+    MemberCommission(
+      id: id,
+      businessMemberId: member,
+      packageId: package,
+      commissionAmount: amount,
+      commissionIsPercentage: percent,
+      effectivefrom: from,
+    );
