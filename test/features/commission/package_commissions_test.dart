@@ -264,4 +264,33 @@ void main() {
       expect(board.state, before);
     });
   });
+
+  group('deleting a version', () {
+    setUp(() async {
+      commissions.commissions.addAll([
+        commission(1, DateTime(2026, 1, 1), amount: 10),
+        commission(2, DateTime(2026, 6, 1), amount: 20),
+      ]);
+      await board.showMember(5);
+    });
+
+    test('brings the history, marks and Package column up to date', () async {
+      final error = await board.remove(board.state.history.last);
+
+      expect(error, isNull);
+      expect(historyIds(), [1]);
+      expect(statusOf(1), CommissionStatus.current);
+      expect(board.state.current![1]!.amount, 10);
+    });
+
+    test('a refusal returns the backend message and keeps the version', () async {
+      commissions.refuseDelete = 'An Appointment uses this commission';
+      final before = board.state;
+
+      final error = await board.remove(board.state.history.last);
+
+      expect(error, 'An Appointment uses this commission');
+      expect(board.state, before);
+    });
+  });
 }

@@ -61,6 +61,16 @@ class FakeMemberAdminRepository implements MemberAdminRepository {
     return Right(commissions[i]);
   }
 
+  String? refuseDelete;
+
+  @override
+  Future<Either<Failure, void>> deleteMemberCommission(int commissionId) async {
+    calls.add('delete $commissionId');
+    if (refuseDelete != null) return Left(ServerFailure(refuseDelete!));
+    commissions.removeWhere((c) => c.id == commissionId);
+    return const Right(null);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

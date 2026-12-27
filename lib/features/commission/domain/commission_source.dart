@@ -57,4 +57,6 @@ abstract class CommissionSource {
     required int amount,
     required bool isPercentage,
   });
+
+  Future<Either<Failure, void>> delete(int id);
 }

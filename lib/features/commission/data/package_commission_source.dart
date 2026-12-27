@@ -96,6 +96,9 @@ class PackageCommissionSource implements CommissionSource {
         commissionIsPercentage: isPercentage,
       );
 
+  @override
+  Future<Either<Failure, void>> delete(int id) => commissions.deleteMemberCommission(id);
+
   Future<Either<Failure, List<MemberCommission>>> _ofMember(int memberId) async {
     final listed = await commissions.getBusinessCommissions(businessId: businessId);
     return listed.map((all) => all.where((c) => c.businessMemberId == memberId).toList());

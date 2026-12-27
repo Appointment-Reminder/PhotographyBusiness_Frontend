@@ -207,6 +207,7 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
                             _adding = false;
                             _editing = version;
                           }),
+                          onDelete: () => _confirmDelete(version),
                         );
                       },
                     ),
@@ -214,6 +215,34 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
         if (_adding || _editing != null) _buildForm(s),
       ],
     );
+  }
+
+  Future<void> _confirmDelete(CommissionVersion version) async {
+    final provider = widget.provider;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete commission?'),
+        content: Text('The commission from ${formatDate(version.effectiveFrom)} '
+            '(${commissionLabel(version)}) will be removed. This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    // The dialog names a version of the Member and item it was opened on.
+    if (ok != true || !mounted || provider != widget.provider) return;
+    final error = await ref.read(provider.notifier).remove(version);
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    } else if (_editing?.id == version.id) {
+      _closeForm();
+    }
   }
 
   Widget _buildForm(CommissionBoardState s) {

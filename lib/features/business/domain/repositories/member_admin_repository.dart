@@ -23,6 +23,8 @@ abstract class MemberAdminRepository {
     required bool commissionIsPercentage,
   });
 
+  Future<Either<Failure, void>> deleteMemberCommission(int commissionId);
+
   Future<Either<Failure, List<MemberCommission>>> getBusinessCommissions({
     required int businessId,
   });
