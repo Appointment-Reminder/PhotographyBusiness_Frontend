@@ -36,10 +36,14 @@ class _CommissionFormState extends State<CommissionForm> {
   late final _amount =
       TextEditingController(text: widget.editing?.amount.toString() ?? '');
   late bool _isPercentage = widget.editing?.isPercentage ?? false;
-  /// Index in [CommissionForm.startDates], or [_custom].
-  late int _choice = widget.initialStartDate == null
+  /// The chosen price date; null means a custom date.
+  late DateTime? _priceDate = widget.initialStartDate?.from;
+
+  /// Index of [_priceDate] in [CommissionForm.startDates], or [_custom]. The
+  /// prices can be read again while the form is open, so it is not kept.
+  int get _choice => _priceDate == null
       ? _custom
-      : widget.startDates.indexOf(widget.initialStartDate!);
+      : widget.startDates.indexWhere((o) => o.from == _priceDate);
   static const _custom = -1;
   DateTime? _customDate;
   String? _error;
@@ -63,7 +67,7 @@ class _CommissionFormState extends State<CommissionForm> {
 
   Future<void> _submit() async {
     final date = widget.editing?.effectiveFrom ??
-        (_choice == _custom ? _customDate : widget.startDates[_choice].from);
+        (_choice == _custom ? _customDate : _priceDate);
     if (date == null) {
       setState(() => _error = 'Choose a start date');
       return;
@@ -72,8 +76,13 @@ class _CommissionFormState extends State<CommissionForm> {
       _saving = true;
       _error = null;
     });
+    final messenger = ScaffoldMessenger.of(context);
     final error = await widget.onSubmit(_amount.text, _isPercentage, date);
-    if (!mounted) return;
+    if (!mounted) {
+      // Closed while saving: the refusal still has to be shown.
+      if (error != null) messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     if (error == null) {
       widget.onClose();
       return;
@@ -124,6 +133,7 @@ class _CommissionFormState extends State<CommissionForm> {
             Text('From ${formatDate(version.effectiveFrom)}', style: AppTextStyles.monoMuted12)
           else ...[
             DropdownButtonFormField<int>(
+              key: ValueKey((_choice, widget.startDates.length)),
               initialValue: _choice,
               isExpanded: true,
               style: AppTextStyles.mono12.copyWith(color: AppColors.primaryText),
@@ -148,7 +158,8 @@ class _CommissionFormState extends State<CommissionForm> {
                   ),
                 const DropdownMenuItem(value: _custom, child: Text('Custom date')),
               ],
-              onChanged: (v) => setState(() => _choice = v ?? _custom),
+              onChanged: (v) => setState(() => _priceDate =
+                  v == null || v == _custom ? null : widget.startDates[v].from),
             ),
             if (_choice == _custom) ...[
               const SizedBox(height: 8),

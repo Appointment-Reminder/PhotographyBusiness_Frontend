@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +21,7 @@ void main() {
       ..prices.add(price(1, DateTime(2026, 5, 1)));
   });
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {bool canManage = true}) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         memberAdminRepositoryProvider.overrideWithValue(commissions),
@@ -36,6 +38,7 @@ void main() {
                 memberId: 5,
                 itemLabel: 'Package',
                 noneLabel: 'none',
+                canManage: canManage,
                 header: const SizedBox(width: 160),
               ),
             ),
@@ -60,6 +63,48 @@ void main() {
 
     expect(find.text('from 01/05/2026'), findsOneWidget);
     expect(find.text('25 EUR'), findsNWidgets(2));
+  });
+
+  testWidgets('offers no add, edit or delete to a Member who cannot manage', (tester) async {
+    await show(tester, canManage: false);
+
+    expect(find.text('from 01/01/2026'), findsOneWidget);
+    expect(find.byIcon(Icons.add), findsNothing);
+    expect(find.byTooltip('Edit'), findsNothing);
+    expect(find.byTooltip('Delete'), findsNothing);
+  });
+
+  testWidgets('the add form survives the prices disappearing while it is open', (tester) async {
+    await show(tester);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    packages.failPrices = 'no prices';
+
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Custom date'), findsOneWidget);
+  });
+
+  testWidgets('a refusal arriving after the form was closed is still shown', (tester) async {
+    commissions.failSave = 'refused';
+    final hold = commissions.holdSave = Completer<void>();
+    await show(tester);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '25');
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    hold.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('refused'), findsOneWidget);
   });
 
   testWidgets('corrects a version, the start date staying as it is', (tester) async {

@@ -28,6 +28,9 @@ class CommissionColumns extends ConsumerStatefulWidget {
   /// Shown above the items, e.g. the Packages | Add-ons switch.
   final Widget header;
 
+  /// Whether commissions can be added, corrected and deleted (owner or admin).
+  final bool canManage;
+
   const CommissionColumns({
     super.key,
     required this.provider,
@@ -35,6 +38,7 @@ class CommissionColumns extends ConsumerStatefulWidget {
     required this.itemLabel,
     required this.noneLabel,
     required this.header,
+    required this.canManage,
   });
 
   @override
@@ -113,7 +117,7 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
           ),
         ),
         for (final error in {s.error, s.currentError}.nonNulls)
-          _message(error, isError: true),
+          _message(error),
         Expanded(
           child: s.items.isEmpty
               ? Center(
@@ -179,14 +183,14 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColumnHeader('Commission history',
-            onAdd: canAdd
+            onAdd: canAdd && widget.canManage
                 ? () => setState(() {
                       // "+" always means add: leave edit mode if active.
                       _adding = _editing != null || !_adding;
                       _editing = null;
                     })
                 : null),
-        if (s.historyError != null) _message(s.historyError!, isError: true),
+        if (s.historyError != null) _message(s.historyError!),
         Expanded(
           child: s.loadingHistory
               ? const Center(child: CircularProgressIndicator())
@@ -204,11 +208,14 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
                           from: formatDate(version.effectiveFrom),
                           amount: commissionLabel(version),
                           status: s.statusOf(version, now),
-                          onEdit: () => setState(() {
-                            _adding = false;
-                            _editing = version;
-                          }),
-                          onDelete: () => _confirmDelete(version),
+                          onEdit: widget.canManage
+                              ? () => setState(() {
+                                    _adding = false;
+                                    _editing = version;
+                                  })
+                              : null,
+                          onDelete:
+                              widget.canManage ? () => _confirmDelete(version) : null,
                         );
                       },
                     ),
@@ -237,11 +244,11 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
     );
     // The dialog names a version of the Member and item it was opened on.
     if (ok != true || !mounted || provider != widget.provider) return;
+    final messenger = ScaffoldMessenger.of(context);
     final error = await ref.read(provider.notifier).remove(version);
-    if (!mounted) return;
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-    } else if (_editing?.id == version.id) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+    } else if (mounted && _editing?.id == version.id) {
       _closeForm();
     }
   }
@@ -266,11 +273,8 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
     );
   }
 
-  Widget _message(String text, {bool isError = false}) => Padding(
+  Widget _message(String text) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        child: Text(text,
-            style: isError
-                ? AppTextStyles.muted12.copyWith(color: Colors.red)
-                : AppTextStyles.muted12),
+        child: Text(text, style: AppTextStyles.muted12.copyWith(color: Colors.red)),
       );
 }

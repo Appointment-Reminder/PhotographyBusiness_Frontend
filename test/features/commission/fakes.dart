@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:photography_business_frontend/core/error/failure.dart';
 import 'package:photography_business_frontend/features/business/domain/entities/member_commission.dart';
@@ -16,12 +18,20 @@ class FakeMemberAdminRepository implements MemberAdminRepository {
   String? failSave;
   int nextId = 100;
 
+  /// When set, a listing or a save answers only once this completes, with
+  /// what was true when it was asked.
+  Completer<void>? holdListing;
+  Completer<void>? holdSave;
+
   @override
   Future<Either<Failure, List<MemberCommission>>> getBusinessCommissions(
-          {required int businessId}) async =>
-      failListing != null
-          ? Left(ServerFailure(failListing!))
-          : Right([...commissions]);
+      {required int businessId}) async {
+    final Either<Failure, List<MemberCommission>> answer = failListing != null
+        ? Left(ServerFailure(failListing!))
+        : Right([...commissions]);
+    await holdListing?.future;
+    return answer;
+  }
 
   @override
   Future<Either<Failure, MemberCommission>> createMemberCommission({
@@ -33,6 +43,7 @@ class FakeMemberAdminRepository implements MemberAdminRepository {
   }) async {
     calls.add('create $businessMemberId/$packageId $commissionAmount '
         '${commissionIsPercentage ? '%' : 'EUR'} ${effectiveFrom.toIso8601String()}');
+    await holdSave?.future;
     if (failSave != null) return Left(ServerFailure(failSave!));
     final c = commission(nextId++, effectiveFrom,
         member: businessMemberId,

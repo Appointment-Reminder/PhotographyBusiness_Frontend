@@ -138,6 +138,10 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
   final CommissionSource source;
   final DateTime Function() now;
 
+  /// Number of the latest read of each column; an older answer is dropped.
+  int _currentRead = 0;
+  int _historyRead = 0;
+
   CommissionBoardNotifier({required this.source, this.now = DateTime.now})
       : super(const CommissionBoardState());
 
@@ -234,8 +238,9 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
 
   Future<void> _loadCurrent() async {
     final memberId = state.memberId!;
+    final read = ++_currentRead;
     final result = await source.currentFor(memberId, now());
-    if (!mounted || state.memberId != memberId) return;
+    if (!mounted || read != _currentRead) return;
     result.fold(
       (f) => state = state.copyWith(current: () => null, currentError: () => f.message),
       (current) =>
@@ -247,6 +252,7 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
   Future<void> _loadHistory() async {
     final memberId = state.memberId;
     final itemId = state.itemId;
+    final read = ++_historyRead;
     if (memberId == null || itemId == null) {
       state = state.copyWith(history: const [], prices: const [], loadingHistory: false);
       return;
@@ -255,8 +261,8 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
       source.history(memberId: memberId, itemId: itemId),
       source.prices(itemId),
     ).wait;
-    // Another Member or item was selected while this one was being read.
-    if (!mounted || state.memberId != memberId || state.itemId != itemId) return;
+    // Another selection or a write has asked again since.
+    if (!mounted || read != _historyRead) return;
     state = state.copyWith(
       history: CommissionVersion.oldestFirst(result.getOrElse(() => const [])),
       prices: [...priced.getOrElse(() => const [])]

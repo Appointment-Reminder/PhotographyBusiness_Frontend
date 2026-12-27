@@ -9,16 +9,17 @@ class CommissionHistoryRow extends StatelessWidget {
   final String from;
   final String amount;
   final CommissionStatus status;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  /// Null hides the action.
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const CommissionHistoryRow({
     super.key,
     required this.from,
     required this.amount,
     required this.status,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
   });
 
   Widget _action(IconData icon, String tooltip, VoidCallback onTap) => IconButton(
@@ -63,8 +64,8 @@ class CommissionHistoryRow extends StatelessWidget {
           Text(amount,
               style: AppTextStyles.mono12.copyWith(color: color, fontWeight: FontWeight.w500)),
           const SizedBox(width: 8),
-          _action(Icons.edit_outlined, 'Edit', onEdit),
-          _action(Icons.delete_outline, 'Delete', onDelete),
+          if (onEdit != null) _action(Icons.edit_outlined, 'Edit', onEdit!),
+          if (onDelete != null) _action(Icons.delete_outline, 'Delete', onDelete!),
         ],
       ),
     );

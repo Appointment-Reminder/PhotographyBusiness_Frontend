@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photography_business_frontend/features/commission/data/package_commission_source.dart';
 import 'package:photography_business_frontend/features/commission/domain/commission_version.dart';
@@ -233,6 +235,24 @@ void main() {
       expect(board.state.pricesError, 'no prices');
       expect(historyIds(), [1]);
     });
+  });
+
+  test('a slow read answering after a delete does not bring the version back', () async {
+    commissions.commissions.addAll([
+      commission(1, DateTime(2026, 1, 1), amount: 10),
+      commission(2, DateTime(2026, 6, 1), amount: 20),
+    ]);
+    await board.showMember(5);
+    final latest = board.state.history.last;
+    final hold = commissions.holdListing = Completer<void>();
+    final slow = board.showItem(1);
+    commissions.holdListing = null;
+
+    await board.remove(latest);
+    hold.complete();
+    await slow;
+
+    expect(historyIds(), [1]);
   });
 
   group('correcting a version', () {

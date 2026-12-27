@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photography_business_frontend/core/presentation/theme/app_text_styles.dart';
 import 'package:photography_business_frontend/features/commission/presentation/commission_providers.dart';
 import 'package:photography_business_frontend/features/commission/presentation/widgets/commission_columns.dart';
+import 'package:photography_business_frontend/features/appointment/presentation/providers/appointment_addon_providers.dart';
 import 'package:photography_business_frontend/features/business/domain/entities/business_member.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/member/member_list_card.dart';
@@ -136,6 +137,7 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
               itemLabel: _showAddons ? 'Add-on' : 'Package',
               noneLabel: _showAddons ? '0 EUR' : 'none',
               header: _sideSwitch(),
+              canManage: ref.watch(isBusinessManagerProvider(widget.businessId)),
             ),
           ),
         ),
