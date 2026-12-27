@@ -1,0 +1,4 @@
+# One path glob or tag name per line. Matching endpoints are skipped by api-docs-sync.
+# Public Jotform webhook receivers (called by Jotform, never by this app):
+*/webhooks/jotform/{webhook_token}
+*/webhooks/jotform/webhook/{webhook_token}
