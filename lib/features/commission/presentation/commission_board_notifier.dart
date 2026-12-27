@@ -7,6 +7,20 @@ import '../domain/commission_version.dart';
 String formatDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+/// A price's start date, offered as the start date of a new version.
+class StartDateOption extends Equatable {
+  final int amount;
+  final DateTime from;
+
+  /// A version already starts that day.
+  final bool isTaken;
+
+  const StartDateOption({required this.amount, required this.from, required this.isTaken});
+
+  @override
+  List<Object?> get props => [amount, from, isTaken];
+}
+
 class CommissionBoardState extends Equatable {
   final int? memberId;
   final int? itemId;
@@ -18,6 +32,10 @@ class CommissionBoardState extends Equatable {
 
   /// Versions of the selected item for the selected Member, oldest first.
   final List<CommissionVersion> history;
+
+  /// Prices of the selected item, oldest first.
+  final List<ItemPrice> prices;
+  final String? pricesError;
   final bool loadingItems;
   final bool loadingHistory;
   final String? error;
@@ -29,6 +47,8 @@ class CommissionBoardState extends Equatable {
     this.items = const [],
     this.current,
     this.history = const [],
+    this.prices = const [],
+    this.pricesError,
     this.loadingItems = false,
     this.loadingHistory = false,
     this.error,
@@ -48,12 +68,27 @@ class CommissionBoardState extends Equatable {
       v.effectiveFrom.month == date.month &&
       v.effectiveFrom.day == date.day);
 
+  List<StartDateOption> get startDates => [
+        for (final p in prices)
+          StartDateOption(
+            amount: p.amount,
+            from: p.effectiveFrom,
+            isTaken: versionOn(p.effectiveFrom) != null,
+          ),
+      ];
+
+  /// The latest price date still free; null means a custom date.
+  StartDateOption? get defaultStartDate =>
+      startDates.where((o) => !o.isTaken).lastOrNull;
+
   CommissionBoardState copyWith({
     int? memberId,
     int? Function()? itemId,
     List<CommissionItem>? items,
     Map<int, CommissionVersion>? Function()? current,
     List<CommissionVersion>? history,
+    List<ItemPrice>? prices,
+    String? Function()? pricesError,
     bool? loadingItems,
     bool? loadingHistory,
     String? Function()? error,
@@ -65,6 +100,8 @@ class CommissionBoardState extends Equatable {
         items: items ?? this.items,
         current: current != null ? current() : this.current,
         history: history ?? this.history,
+        prices: prices ?? this.prices,
+        pricesError: pricesError != null ? pricesError() : this.pricesError,
         loadingItems: loadingItems ?? this.loadingItems,
         loadingHistory: loadingHistory ?? this.loadingHistory,
         error: error != null ? error() : this.error,
@@ -78,6 +115,8 @@ class CommissionBoardState extends Equatable {
         items,
         current,
         history,
+        prices,
+        pricesError,
         loadingItems,
         loadingHistory,
         error,
@@ -100,6 +139,8 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
       memberId: memberId,
       current: () => null,
       history: const [],
+      prices: const [],
+      pricesError: () => null,
       loadingItems: true,
       loadingHistory: true,
       error: () => null,
@@ -122,6 +163,8 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     state = state.copyWith(
       itemId: () => itemId,
       history: const [],
+      prices: const [],
+      pricesError: () => null,
       loadingHistory: true,
       historyError: () => null,
     );
@@ -174,23 +217,27 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     );
   }
 
+  /// Reads the selected item's versions and prices.
   Future<void> _loadHistory() async {
     final memberId = state.memberId;
     final itemId = state.itemId;
     if (memberId == null || itemId == null) {
-      state = state.copyWith(history: const [], loadingHistory: false);
+      state = state.copyWith(history: const [], prices: const [], loadingHistory: false);
       return;
     }
-    final result = await source.history(memberId: memberId, itemId: itemId);
+    final (result, priced) = await (
+      source.history(memberId: memberId, itemId: itemId),
+      source.prices(itemId),
+    ).wait;
     // Another Member or item was selected while this one was being read.
     if (!mounted || state.memberId != memberId || state.itemId != itemId) return;
-    result.fold(
-      (f) => state = state.copyWith(
-          history: const [], loadingHistory: false, historyError: () => f.message),
-      (versions) => state = state.copyWith(
-          history: CommissionVersion.oldestFirst(versions),
-          loadingHistory: false,
-          historyError: () => null),
+    state = state.copyWith(
+      history: CommissionVersion.oldestFirst(result.getOrElse(() => const [])),
+      prices: [...priced.getOrElse(() => const [])]
+        ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom)),
+      historyError: () => result.fold((f) => f.message, (_) => null),
+      pricesError: () => priced.fold((f) => f.message, (_) => null),
+      loadingHistory: false,
     );
   }
 }

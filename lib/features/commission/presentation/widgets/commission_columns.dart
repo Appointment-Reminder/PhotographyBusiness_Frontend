@@ -204,6 +204,9 @@ class _CommissionColumnsState extends ConsumerState<CommissionColumns> {
                       effectiveFrom: effectiveFrom,
                     ),
             onClose: () => setState(() => _adding = false),
+            startDates: s.startDates,
+            initialStartDate: s.defaultStartDate,
+            pricesError: s.pricesError,
           ),
       ],
     );

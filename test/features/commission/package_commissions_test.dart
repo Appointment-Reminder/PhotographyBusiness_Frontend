@@ -164,4 +164,64 @@ void main() {
       expect(board.state, before);
     });
   });
+
+  group('start dates from the Package prices', () {
+    List<(int, DateTime, bool)> options() => [
+          for (final o in board.state.startDates) (o.amount, o.from, o.isTaken),
+        ];
+
+    test('lists every price by start date and preselects the latest, even upcoming', () async {
+      packages.prices.addAll([
+        price(2, DateTime(2027, 4, 1), total: 150),
+        price(1, DateTime(2026, 1, 1)),
+        price(3, DateTime(2026), package: 2),
+      ]);
+
+      await board.showMember(5);
+
+      expect(options(), [
+        (100, DateTime(2026, 1, 1), false),
+        (150, DateTime(2027, 4, 1), false),
+      ]);
+      expect(board.state.defaultStartDate!.from, DateTime(2027, 4, 1));
+    });
+
+    test('a price date that already has a version is taken and not preselected', () async {
+      packages.prices.addAll(
+          [price(1, DateTime(2026, 1, 1)), price(2, DateTime(2026, 12, 1))]);
+      // Saved with a time of day, as the old inline editing did.
+      commissions.commissions.add(commission(1, DateTime(2026, 12, 1, 15, 30)));
+
+      await board.showMember(5);
+
+      expect([for (final o in board.state.startDates) o.isTaken], [false, true]);
+      expect(board.state.defaultStartDate!.from, DateTime(2026, 1, 1));
+    });
+
+    test('with every price date taken, a custom date is preselected', () async {
+      packages.prices.add(price(1, DateTime(2026)));
+      commissions.commissions.add(commission(1, DateTime(2026)));
+
+      await board.showMember(5);
+
+      expect(board.state.defaultStartDate, isNull);
+    });
+
+    test('with no price, a custom date is preselected', () async {
+      await board.showMember(5);
+
+      expect(board.state.startDates, isEmpty);
+      expect(board.state.defaultStartDate, isNull);
+    });
+
+    test('a failing price read is reported without hiding the history', () async {
+      packages.failPrices = 'no prices';
+      commissions.commissions.add(commission(1, DateTime(2026)));
+
+      await board.showMember(5);
+
+      expect(board.state.pricesError, 'no prices');
+      expect(historyIds(), [1]);
+    });
+  });
 }

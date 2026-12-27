@@ -10,8 +10,18 @@ class CommissionForm extends StatefulWidget {
   final Future<String?> Function(String amount, bool isPercentage, DateTime effectiveFrom)
       onSubmit;
   final VoidCallback onClose;
+  final List<StartDateOption> startDates;
+  final StartDateOption? initialStartDate;
+  final String? pricesError;
 
-  const CommissionForm({super.key, required this.onSubmit, required this.onClose});
+  const CommissionForm({
+    super.key,
+    required this.onSubmit,
+    required this.onClose,
+    this.startDates = const [],
+    this.initialStartDate,
+    this.pricesError,
+  });
 
   @override
   State<CommissionForm> createState() => _CommissionFormState();
@@ -20,7 +30,12 @@ class CommissionForm extends StatefulWidget {
 class _CommissionFormState extends State<CommissionForm> {
   final _amount = TextEditingController();
   bool _isPercentage = false;
-  DateTime? _date;
+  /// Index in [CommissionForm.startDates], or [_custom].
+  late int _choice = widget.initialStartDate == null
+      ? _custom
+      : widget.startDates.indexOf(widget.initialStartDate!);
+  static const _custom = -1;
+  DateTime? _customDate;
   String? _error;
   bool _saving = false;
 
@@ -33,15 +48,15 @@ class _CommissionFormState extends State<CommissionForm> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date ?? DateTime.now(),
+      initialDate: _customDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (picked != null && mounted) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _customDate = picked);
   }
 
   Future<void> _submit() async {
-    final date = _date;
+    final date = _choice == _custom ? _customDate : widget.startDates[_choice].from;
     if (date == null) {
       setState(() => _error = 'Choose a start date');
       return;
@@ -98,14 +113,50 @@ class _CommissionFormState extends State<CommissionForm> {
             ],
           ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _pickDate,
-            icon: const Icon(Icons.calendar_today, size: 12),
-            label: Text(
-              _date == null ? 'Select start date' : 'From ${formatDate(_date!)}',
-              style: AppTextStyles.mono12,
+          DropdownButtonFormField<int>(
+            initialValue: _choice,
+            isExpanded: true,
+            style: AppTextStyles.mono12.copyWith(color: AppColors.primaryText),
+            decoration: const InputDecoration(
+              labelText: 'Start date',
+              isDense: true,
+              border: OutlineInputBorder(),
             ),
+            items: [
+              for (final (i, option) in widget.startDates.indexed)
+                DropdownMenuItem(
+                  value: i,
+                  enabled: !option.isTaken,
+                  child: Text(
+                    '${option.amount} EUR · from ${formatDate(option.from)}'
+                    '${option.isTaken ? ' · already set' : ''}',
+                    overflow: TextOverflow.ellipsis,
+                    style: option.isTaken
+                        ? const TextStyle(color: AppColors.mutedText)
+                        : null,
+                  ),
+                ),
+              const DropdownMenuItem(value: _custom, child: Text('Custom date')),
+            ],
+            onChanged: (v) => setState(() => _choice = v ?? _custom),
           ),
+          if (_choice == _custom) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_today, size: 12),
+              label: Text(
+                _customDate == null ? 'Select date' : 'From ${formatDate(_customDate!)}',
+                style: AppTextStyles.mono12,
+              ),
+            ),
+          ],
+          if (widget.pricesError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Prices could not be loaded: ${widget.pricesError}',
+                  style: AppTextStyles.muted12),
+            ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

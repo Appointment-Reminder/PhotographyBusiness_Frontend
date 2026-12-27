@@ -4,6 +4,7 @@ import 'package:photography_business_frontend/features/business/domain/entities/
 import 'package:photography_business_frontend/features/business/domain/repositories/member_admin_repository.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package_category.dart';
+import 'package:photography_business_frontend/features/package/domain/entities/package_price.dart';
 import 'package:photography_business_frontend/features/package/domain/repositories/package_repository.dart';
 
 class FakeMemberAdminRepository implements MemberAdminRepository {
@@ -49,6 +50,14 @@ class FakeMemberAdminRepository implements MemberAdminRepository {
 class FakePackageRepository implements PackageRepository {
   List<Package> packages = [package(1, category: 10), package(2, category: 11)];
   String? failListing;
+  final List<PackagePrice> prices = [];
+  String? failPrices;
+
+  @override
+  Future<Either<Failure, List<PackagePrice>>> getPackagePriceHistory(int packageId) async =>
+      failPrices != null
+          ? Left(ServerFailure(failPrices!))
+          : Right([...prices.where((p) => p.packageId == packageId)]);
 
   @override
   Future<Either<Failure, List<Package>>> getPackagesForBusiness(int businessId) async =>
@@ -73,6 +82,17 @@ Package package(int id, {required int category}) => Package(
       name: 'P$id',
       description: '',
       isActive: true,
+    );
+
+PackagePrice price(int id, DateTime from, {int package = 1, int total = 100}) =>
+    PackagePrice(
+      id: id,
+      packageId: package,
+      totalPrice: total,
+      depositAmount: 0,
+      remainingAmount: total,
+      isPersonal: false,
+      effectiveFrom: from,
     );
 
 MemberCommission commission(

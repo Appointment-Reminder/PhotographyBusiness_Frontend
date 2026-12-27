@@ -60,6 +60,15 @@ class PackageCommissionSource implements CommissionSource {
   }
 
   @override
+  Future<Either<Failure, List<ItemPrice>>> prices(int itemId) async {
+    final listed = await packages.getPackagePriceHistory(itemId);
+    return listed.map((all) => [
+          for (final p in all)
+            ItemPrice(amount: p.totalPrice, effectiveFrom: p.effectiveFrom),
+        ]);
+  }
+
+  @override
   Future<Either<Failure, void>> create({
     required int memberId,
     required int itemId,
