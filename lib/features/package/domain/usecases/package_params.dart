@@ -120,6 +120,34 @@ class CreatePackagePriceParams extends Equatable {
       ];
 }
 
+class UpdatePackagePriceParams extends Equatable {
+  final int priceId;
+  final int totalPrice;
+  final int depositAmount;
+  final int remainingAmount;
+  final DateTime effectiveFrom;
+
+  const UpdatePackagePriceParams({
+    required this.priceId,
+    required this.totalPrice,
+    required this.depositAmount,
+    required this.remainingAmount,
+    required this.effectiveFrom,
+  });
+
+  @override
+  List<Object?> get props => [priceId, totalPrice, depositAmount, remainingAmount, effectiveFrom];
+}
+
+class DeletePackagePriceParams extends Equatable {
+  final int priceId;
+
+  const DeletePackagePriceParams({required this.priceId});
+
+  @override
+  List<Object?> get props => [priceId];
+}
+
 class GetPackagePriceHistoryParams extends Equatable {
   final int packageId;
 
