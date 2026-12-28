@@ -165,6 +165,17 @@ void main() {
       expect(commissions.calls, isEmpty);
     });
 
+    test('a percentage above 100 is refused, the same number in euros is not', () async {
+      expect(
+          await board.add(amount: '101', isPercentage: true, effectiveFrom: DateTime(2027)),
+          'Enter a whole percentage from 0 to 100');
+      expect(commissions.calls, isEmpty);
+
+      expect(
+          await board.add(amount: '101', isPercentage: false, effectiveFrom: DateTime(2027)),
+          isNull);
+    });
+
     test('a backend error is returned and nothing changes', () async {
       commissions.failSave = 'refused';
       final before = board.state;

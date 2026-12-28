@@ -191,8 +191,8 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     final memberId = state.memberId;
     final itemId = state.itemId;
     if (memberId == null || itemId == null) return 'Nothing is selected';
-    final value = _parseAmount(amount);
-    if (value == null) return _badAmount;
+    final value = _parseAmount(amount, isPercentage);
+    if (value == null) return _badAmount(isPercentage);
     if (state.versionOn(effectiveFrom) != null) {
       return 'A commission already starts on ${formatDate(effectiveFrom)}: edit that one instead';
     }
@@ -211,8 +211,8 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     required String amount,
     required bool isPercentage,
   }) async {
-    final value = _parseAmount(amount);
-    if (value == null) return _badAmount;
+    final value = _parseAmount(amount, isPercentage);
+    if (value == null) return _badAmount(isPercentage);
     final result =
         await source.correct(id: version.id, amount: value, isPercentage: isPercentage);
     return _afterWrite(result.fold((f) => f.message, (_) => null));
@@ -223,11 +223,14 @@ class CommissionBoardNotifier extends StateNotifier<CommissionBoardState> {
     return _afterWrite(result.fold((f) => f.message, (_) => null));
   }
 
-  static const _badAmount = 'Enter a whole number, 0 or more';
+  String _badAmount(bool isPercentage) => isPercentage
+      ? 'Enter a whole percentage from 0 to 100'
+      : 'Enter a whole number, 0 or more';
 
-  int? _parseAmount(String text) {
+  int? _parseAmount(String text, bool isPercentage) {
     final value = int.tryParse(text.trim());
-    return value == null || value < 0 ? null : value;
+    if (value == null || value < 0 || (isPercentage && value > 100)) return null;
+    return value;
   }
 
   /// Reads both columns again after a successful write.

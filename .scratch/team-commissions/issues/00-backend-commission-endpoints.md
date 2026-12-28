@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** waiting-on-backend
+**Status:** done, on backend branch `feature/dated-commission-history` (not merged into `main`)
 
-- [ ] The request has been sent to the backend
-- [ ] Add-on Commission history endpoint is available
-- [ ] Both delete endpoints (Member Commission, Add-on Commission) are available
-- [ ] The five "To confirm" points are answered
-- [ ] `docs/api/openapi.json` is updated here
+- [x] The request has been sent to the backend
+- [x] Add-on Commission history endpoint is available
+- [x] Both delete endpoints (Member Commission, Add-on Commission) are available
+- [x] The five "To confirm" points are answered
+- [x] `docs/api/openapi.json` is updated here

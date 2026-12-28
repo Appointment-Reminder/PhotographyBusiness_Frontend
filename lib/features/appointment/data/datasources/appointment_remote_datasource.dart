@@ -13,8 +13,6 @@ abstract class AppointmentRemoteDatasource {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   });
 
   Future<List<Appointment>> getMyAppointments({String? status});

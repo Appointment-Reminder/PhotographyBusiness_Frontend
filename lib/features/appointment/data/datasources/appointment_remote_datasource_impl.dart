@@ -21,8 +21,6 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   }) async {
     final response = await client.post(
       '/appointments/',
@@ -37,8 +35,9 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
         'price_at_booking': priceAtBooking,
         'deposit_amount': depositAmount,
         'remaining_amount': remainingAmount,
-        'commission_percent_at_booking': commissionPercentAtBooking,
-        'commission_amount_at_booking': commissionAmountAtBooking,
+        // The server calculates the commission; the keys are still required.
+        'commission_percent_at_booking': null,
+        'commission_amount_at_booking': null,
       },
     );
     return AppointmentModel.fromJson(response.data);
