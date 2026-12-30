@@ -16,8 +16,6 @@ abstract class AppointmentRepository {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   });
 
   Future<Either<Failure, List<Appointment>>> getMyAppointments({String? status});

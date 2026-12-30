@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:photography_business_frontend/core/utils/effective_date.dart';
-import 'package:photography_business_frontend/features/business/domain/usecases/member_params.dart';
-import 'package:photography_business_frontend/features/business/presentation/providers/commission_providers.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package_price.dart';
@@ -55,10 +53,6 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
       TextEditingController(text: widget.existing?.depositAmount?.toStringAsFixed(0) ?? '');
   late final _remainingCtrl =
       TextEditingController(text: widget.existing?.remainingAmount?.toStringAsFixed(0) ?? '');
-  late final _commissionPercentCtrl = TextEditingController(
-      text: widget.existing?.commissionPercentAtBooking?.toStringAsFixed(0) ?? '');
-  late final _commissionAmountCtrl = TextEditingController(
-      text: widget.existing?.commissionAmountAtBooking?.toStringAsFixed(0) ?? '');
 
   late DateTime _date = widget.existing?.appointmentDate ?? DateTime.now();
   /// The day the client made the booking; a new one starts at today (Paris).
@@ -93,7 +87,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     for (final c in [
       _firstNameCtrl, _lastNameCtrl, _emailCtrl, _phoneCtrl, _locationCtrl,
       _durationCtrl, _noteCtrl, _personsCtrl, _priceCtrl, _depositCtrl,
-      _remainingCtrl, _commissionPercentCtrl, _commissionAmountCtrl,
+      _remainingCtrl,
     ]) {
       c.dispose();
     }
@@ -149,36 +143,12 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     }
   }
 
-  /// Fills the price fields from the package, and this member's commission on
-  /// it.
-  Future<void> _onPackageChanged(int? packageId, PackagesPricingMapState pricingState) async {
+  /// Fills the price fields from the package.
+  void _onPackageChanged(int? packageId, PackagesPricingMapState pricingState) {
     setState(() {
       _packageId = packageId;
       _prefillAmounts(pricingState);
     });
-    if (packageId == null) return;
-    await _refreshCommission();
-  }
-
-  Future<void> _refreshCommission() async {
-    if (_memberId == null || _packageId == null) return;
-    final result = await ref.read(getMemberCommissionUserProvider)(
-      GetMemberCommissionParams(memberId: _memberId!, packageId: _packageId!),
-    );
-    result.fold(
-      // No commission configured for this member/package yet — leave at 0,
-      // it's a legitimate state, not an error worth surfacing here.
-      (_) {},
-      (commission) => setState(() {
-        if (commission.commissionIsPercentage) {
-          _commissionPercentCtrl.text = commission.commissionAmount.toString();
-          _commissionAmountCtrl.text = '0';
-        } else {
-          _commissionAmountCtrl.text = commission.commissionAmount.toString();
-          _commissionPercentCtrl.text = '0';
-        }
-      }),
-    );
   }
 
   bool get _canSubmit =>
@@ -223,8 +193,6 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             priceAtBooking: double.tryParse(_priceCtrl.text.trim()) ?? 0,
             depositAmount: double.tryParse(_depositCtrl.text.trim()) ?? 0,
             remainingAmount: double.tryParse(_remainingCtrl.text.trim()) ?? 0,
-            commissionPercentAtBooking: double.tryParse(_commissionPercentCtrl.text.trim()) ?? 0,
-            commissionAmountAtBooking: double.tryParse(_commissionAmountCtrl.text.trim()) ?? 0,
             appointmentLocation: _locationCtrl.text.trim().isEmpty ? null : _locationCtrl.text.trim(),
             appointmentDuration: _durationCtrl.text.trim().isEmpty ? null : _durationCtrl.text.trim(),
             appointmentNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
@@ -385,30 +353,15 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                       child: Text(m.userName ?? 'Unknown'),
                     )),
               ],
-              onChanged: (id) {
-                setState(() => _memberId = id);
-                _refreshCommission();
-              },
+              onChanged: (id) => setState(() => _memberId = id),
             ),
-            if (!_isEdit) ...[
+            if (widget.existing case Appointment(
+              commissionAmountAtBooking: final amount?,
+              commissionPercentAtBooking: final percent,
+            )) ...[
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commissionPercentCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Commission %'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _commissionAmountCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Commission (flat)'),
-                  ),
-                ),
-              ]),
+              Text('Commission: ${amount.toStringAsFixed(2)} EUR'
+                  '${percent == null || percent == 0 ? '' : ' (Package rate ${percent.toStringAsFixed(0)}%)'}'),
             ],
             const SizedBox(height: 16),
             TextField(

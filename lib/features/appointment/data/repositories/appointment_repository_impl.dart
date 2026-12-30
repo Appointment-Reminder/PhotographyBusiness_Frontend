@@ -44,8 +44,6 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   }) {
     return _execute(() => remoteDatasource.createAppointment(
           memberId: memberId,
@@ -59,8 +57,6 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
           priceAtBooking: priceAtBooking,
           depositAmount: depositAmount,
           remainingAmount: remainingAmount,
-          commissionPercentAtBooking: commissionPercentAtBooking,
-          commissionAmountAtBooking: commissionAmountAtBooking,
         ));
   }
 

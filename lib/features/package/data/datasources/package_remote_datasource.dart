@@ -44,6 +44,16 @@ abstract class PackageRemoteDatasource {
     required DateTime effectiveFrom,
   });
 
+  Future<PackagePrice> updatePackagePrice({
+    required int priceId,
+    required int totalPrice,
+    required int depositAmount,
+    required int remainingAmount,
+    required DateTime effectiveFrom,
+  });
+
+  Future<void> deletePackagePrice(int priceId);
+
   Future<List<PackagePrice>> getPackagePriceHistory(int packageId);
 
   Future<PackagePrice> getCurrentPackagePrice(int packageId);

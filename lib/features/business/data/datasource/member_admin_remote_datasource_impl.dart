@@ -58,6 +58,11 @@ class MemberAdminRemoteDatasourceImpl implements MemberAdminRemoteDatasource {
   }
 
   @override
+  Future<void> deleteMemberCommission(int commissionId) async {
+    await client.delete('/business/members/commissions/$commissionId');
+  }
+
+  @override
   Future<BusinessMemberForm> createMemberForm({
     required int businessMemberId,
     required int categoryId,

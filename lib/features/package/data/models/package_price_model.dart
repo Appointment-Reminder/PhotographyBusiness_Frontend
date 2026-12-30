@@ -18,7 +18,8 @@ class PackagePriceModel extends PackagePrice {
       totalPrice: json['total_price'],
       depositAmount: json['deposit_amount'],
       remainingAmount: json['remaining_amount'],
-      isPersonal: json['is_personal'],
+      // The backend's PackagePriceRead does not return is_personal.
+      isPersonal: json['is_personal'] as bool? ?? false,
       effectiveFrom: DateTime.parse(json['effective_from']),
     );
   }

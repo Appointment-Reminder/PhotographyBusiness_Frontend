@@ -54,8 +54,6 @@ void main() {
         priceAtBooking: 100,
         depositAmount: 30,
         remainingAmount: 70,
-        commissionPercentAtBooking: 0,
-        commissionAmountAtBooking: 0,
       );
 
   test('booked_on is sent as the date alone', () async {

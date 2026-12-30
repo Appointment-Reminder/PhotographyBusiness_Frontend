@@ -9,8 +9,8 @@ Generated from `openapi.json`. Read the file for the feature you are building.
 |---|---|---|
 | [appointments.md](appointments.md) | appointments | 15 |
 | [business.md](business.md) | business | 4 |
-| [business-addon.md](business-addon.md) | business - addon | 12 |
-| [business-member-commission.md](business-member-commission.md) | business - member - commission | 4 |
+| [business-addon.md](business-addon.md) | business - addon | 14 |
+| [business-member-commission.md](business-member-commission.md) | business - member - commission | 5 |
 | [business-members.md](business-members.md) | business - members | 4 |
 | [business-overview.md](business-overview.md) | business - overview | 1 |
 | [business-package.md](business-package.md) | business - package | 5 |

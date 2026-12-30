@@ -43,17 +43,20 @@ class FieldMappingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Jotform field dropdown
         Expanded(
           child: DropdownButtonFormField<String>(
             value: jotformField.isEmpty ? null : jotformField,
+            isExpanded: true,
+            itemHeight: null,
             decoration: _dropdownDecoration(),
             style: AppTextStyles.mono11.copyWith(color: AppColors.primaryText),
             hint: Text('-- select --', style: AppTextStyles.monoMuted11),
             items: jotformOptions.map((f) => DropdownMenuItem(
               value: f,
-              child: Text(f, style: AppTextStyles.mono11),
+              child: Text(f, style: AppTextStyles.mono11, softWrap: true),
             )).toList(),
             onChanged: (v) { if (v != null) onJotformChanged(v); },
           ),
@@ -69,12 +72,14 @@ class FieldMappingRow extends StatelessWidget {
         Expanded(
           child: DropdownButtonFormField<String>(
             value: targetField.isEmpty ? null : targetField,
+            isExpanded: true,
+            itemHeight: null,
             decoration: _dropdownDecoration(),
             style: AppTextStyles.mono11.copyWith(color: AppColors.primaryText),
             hint: Text('-- select --', style: AppTextStyles.monoMuted11),
             items: targetOptions.map((f) => DropdownMenuItem(
               value: f,
-              child: Text(f, style: AppTextStyles.mono11),
+              child: Text(f, style: AppTextStyles.mono11, softWrap: true),
             )).toList(),
             onChanged: (v) { if (v != null) onTargetChanged(v); },
           ),

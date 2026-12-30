@@ -166,6 +166,23 @@ Update a member commission for business, owner and admin only
 
 - `422` validation error (standard FastAPI `HTTPValidationError`)
 
+### `DELETE /business/members/commissions/{commission_id}`
+
+Delete Member Commission
+
+Delete a member commission version, owner and admin only. Appointments keep their amounts.
+
+- **Auth:** required
+
+**Parameters**
+
+- `commission_id` (path, required, integer)
+
+**Responses**
+
+- `204` Successful Response
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
 ### `GET /business/members/{member_id}/{package_id}/commissions`
 
 Get Member Current Commission On Package

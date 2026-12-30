@@ -11,14 +11,20 @@ import 'package:photography_business_frontend/features/package/presentation/widg
 // ─── Data models (local to this widget, no domain dependency) ────────────────
 
 class PriceEntry {
+  final String id;
+  final DateTime? effectiveFrom; // null only for dev fixtures
   final String amount;
+  final String deposit;
   final String currency;
   final String from;
   final String? to;
   final bool isCurrent;
 
   const PriceEntry({
+    this.id = '',
+    this.effectiveFrom,
     required this.amount,
+    this.deposit = '0',
     required this.currency,
     required this.from,
     required this.to,
@@ -73,7 +79,13 @@ class ThreeColumnCard extends StatefulWidget {
   /// categoryId, name, description
   final Future<void> Function(String categoryId, String name, String description)? onAddPackage;
   /// packageId, effectiveFrom (MM/YYYY), amount
-  final Future<void> Function(String packageId, DateTime effectiveFrom, String amount)? onAddPrice;
+  final Future<void> Function(String packageId, DateTime effectiveFrom, String amount, String deposit)? onAddPrice;
+
+  /// packageId, priceId, effectiveFrom, amount, deposit. Returns the backend's
+  /// error message (shown to the user), or null on success.
+  final Future<String?> Function(String packageId, String priceId, DateTime effectiveFrom, String amount, String deposit)? onEditPrice;
+  /// packageId, priceId. Same return contract as [onEditPrice].
+  final Future<String?> Function(String packageId, String priceId)? onDeletePrice;
 
   final Future<void> Function(String packageId, String name, String description, String? jotformAlias)? onEditPackage;
   final Future<void> Function(String packageId)? onDeletePackage;
@@ -87,6 +99,8 @@ class ThreeColumnCard extends StatefulWidget {
     this.onAddPackage,
     this.onAddPrice,
     this.onEditPackage,
+    this.onEditPrice,
+    this.onDeletePrice,
     this.onDeletePackage,
   });
 
@@ -108,6 +122,10 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
   bool _addingPrice = false;
   DateTime? _newPriceDate;
   final _newPriceAmountCtrl = TextEditingController();
+  final _newPriceDepositCtrl = TextEditingController();
+  String? _priceError;
+  String? _editingPriceId;
+  String? _editingPricePackageId;
 
   String? _editingPackageId;
   late final _editNameCtrl = TextEditingController();
@@ -141,6 +159,7 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
     _newPkgNameCtrl.dispose();
     _newPkgDescCtrl.dispose();
     _newPriceAmountCtrl.dispose();
+    _newPriceDepositCtrl.dispose();
     super.dispose();
   }
 
@@ -185,11 +204,63 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
   Future<void> _submitPrice() async {
     final amount = _newPriceAmountCtrl.text.trim();
     final packageId = _selectedPackageId;
-    if (_newPriceDate == null || amount.isEmpty || packageId == null || widget.onAddPrice == null) return;
-    await widget.onAddPrice!(packageId, _newPriceDate!, amount);
+    final depositText = _newPriceDepositCtrl.text.trim();
+    final editingId = _editingPriceId;
+    if (_newPriceDate == null || amount.isEmpty || packageId == null) return;
+    if (editingId == null ? widget.onAddPrice == null : widget.onEditPrice == null) return;
+    final total = int.tryParse(amount);
+    final deposit = depositText.isEmpty ? 0 : int.tryParse(depositText);
+    if (total == null || total <= 0 || deposit == null || deposit < 0) {
+      setState(() => _priceError = 'Enter valid whole amounts');
+      return;
+    }
+    if (deposit >= total) {
+      setState(() => _priceError = 'Deposit must be less than the package price');
+      return;
+    }
+    if (editingId != null) {
+      // Corrected in place. On a backend refusal (price used by an appointment,
+      // date clash) keep the form open so the user can adjust.
+      final error = await widget.onEditPrice!(
+          _editingPricePackageId ?? packageId, editingId, _newPriceDate!, amount, deposit.toString());
+      if (!mounted) return;
+      if (error != null) {
+        _showError(error);
+        return;
+      }
+    } else {
+      await widget.onAddPrice!(packageId, _newPriceDate!, amount, deposit.toString());
+      if (!mounted) return;
+    }
+    _resetPriceForm();
+    setState(() => _addingPrice = false);
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _resetPriceForm() {
     _newPriceDate = null;
     _newPriceAmountCtrl.clear();
-    setState(() => _addingPrice = false);
+    _newPriceDepositCtrl.clear();
+    _priceError = null;
+    _editingPriceId = null;
+    _editingPricePackageId = null;
+  }
+
+  /// Editing corrects the price in place: the form is pre-filled from the row
+  /// and saved with PUT. "+" still adds a new dated version.
+  void _startEditPrice(PriceEntry price) {
+    setState(() {
+      _addingPrice = true;
+      _editingPriceId = price.id;
+      _editingPricePackageId = _selectedPackageId;
+      _newPriceDate = price.effectiveFrom;
+      _priceError = null;
+      _newPriceAmountCtrl.text = price.amount;
+      _newPriceDepositCtrl.text = price.deposit == '0' ? '' : price.deposit;
+    });
   }
 
   void _startEditPackage(PackageEntry pkg) {
@@ -226,6 +297,36 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
     );
     if (ok == true && widget.onDeletePackage != null) {
       await widget.onDeletePackage!(pkg.id);
+    }
+  }
+
+  Future<void> _confirmDeletePrice(PriceEntry price) async {
+    final packageId = _selectedPackageId;
+    if (packageId == null || widget.onDeletePrice == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete price?'),
+        content: Text('The price from ${price.from} (${price.amount} ${price.currency}) will be removed. This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final error = await widget.onDeletePrice!(packageId, price.id);
+    if (!mounted) return;
+    if (error != null) {
+      _showError(error);
+    } else if (_editingPriceId == price.id) {
+      setState(() {
+        _addingPrice = false;
+        _resetPriceForm();
+      });
     }
   }
 
@@ -345,7 +446,12 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
                 header: 'Pricing',
                 onAdd: (widget.onAddPrice == null || selectedPackage == null)
                     ? null
-                    : () => setState(() => _addingPrice = !_addingPrice),
+                    : () => setState(() {
+                          // "+" always means add: leave edit mode if active.
+                          final wasEditing = _editingPriceId != null;
+                          if (wasEditing) _resetPriceForm();
+                          _addingPrice = wasEditing ? true : !_addingPrice;
+                        }),
                 itemCount: selectedPackage?.prices.length ?? 0,
                 itemBuilder: (context, i) {
                   final price = selectedPackage!.prices[i];
@@ -353,6 +459,9 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
                     from: price.from,
                     to: price.to,
                     amount: price.amount,
+                    deposit: price.deposit,
+                    onEdit: widget.onEditPrice == null ? null : () => _startEditPrice(price),
+                    onDelete: widget.onDeletePrice == null ? null : () => _confirmDeletePrice(price),
                     currency: price.currency,
                     isCurrent: price.isCurrent,
                   );
@@ -366,14 +475,20 @@ class _ThreeColumnCardState extends State<ThreeColumnCard> {
                       value: _newPriceDate,
                       onPick: (d) => setState(() => _newPriceDate = d),
                     ),
-                    _InlineField(label: 'Price (EUR)', controller: _newPriceAmountCtrl, keyboardType: TextInputType.number),
+                    _InlineField(label: 'Package price (EUR)', controller: _newPriceAmountCtrl, keyboardType: TextInputType.number),
+                    _InlineField(label: 'Deposit (EUR)', controller: _newPriceDepositCtrl, keyboardType: TextInputType.number),
+                    if (_priceError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(_priceError!, style: AppTextStyles.mono12.copyWith(color: Colors.red)),
+                      ),
                   ],
+                  submitLabel: _editingPriceId == null ? 'Add' : 'Save',
                   isSubmitting: widget.isSubmitting,
                   onSubmit: _submitPrice,
                   onCancel: () => setState(() {
                     _addingPrice = false;
-                    _newPriceDate = null;
-                    _newPriceAmountCtrl.clear();
+                    _resetPriceForm();
                   }),
                 )
                     : null,
@@ -434,11 +549,13 @@ class _VerticalDivider extends StatelessWidget {
 class _InlineCreateForm extends StatelessWidget {
   final List<Widget> fields;
   final bool isSubmitting;
+  final String submitLabel;
   final VoidCallback onSubmit;
   final VoidCallback onCancel;
 
   const _InlineCreateForm({
     required this.fields,
+    this.submitLabel = 'Add',
     required this.isSubmitting,
     required this.onSubmit,
     required this.onCancel,
@@ -469,7 +586,7 @@ class _InlineCreateForm extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        isSubmitting ? 'Saving…' : 'Add',
+                        isSubmitting ? 'Saving…' : submitLabel,
                         style: AppTextStyles.mono12.copyWith(color: AppColors.active, fontWeight: FontWeight.w600),
                       ),
                     ),

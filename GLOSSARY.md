@@ -22,13 +22,13 @@
 
 **Package Price**: A price for a Package that applies from an effective date; the one in effect on the Appointment's booked-on date is used at booking (the first one, if the date is earlier than all of them).
 
-**Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date.
+**Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date. It applies to Appointments booked from that date; an Appointment already booked keeps its commission.
 
 **Add-on**: An optional extra a Business sells on top of an Appointment's Package (e.g. extra hour, drone footage). It can carry a duration and a quantity, and is deactivated rather than deleted.
 
 **Add-on Price**: A price for an Add-on that applies from an effective date; the one in effect on the Appointment's session day is used when the Add-on is added to it (the first one, if the day is earlier than all of them).
 
-**Add-on Commission**: The amount or percentage a Business Member earns on an Add-on, effective from a date; a Member with none earns a flat 0.
+**Add-on Commission**: The amount or percentage a Business Member earns on an Add-on, effective from a date; a Member with none earns a flat 0. It applies to Add-ons attached from that date; an Appointment Add-on keeps its commission.
 
 **Appointment Add-on**: An Add-on attached to an Appointment with a quantity, whose price, duration and commission are frozen at the moment it is added.
 

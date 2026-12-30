@@ -43,6 +43,16 @@ abstract class PackageRepository {
     required DateTime effectiveFrom,
   });
 
+  Future<Either<Failure, PackagePrice>> updatePackagePrice({
+    required int priceId,
+    required int totalPrice,
+    required int depositAmount,
+    required int remainingAmount,
+    required DateTime effectiveFrom,
+  });
+
+  Future<Either<Failure, void>> deletePackagePrice(int priceId);
+
   Future<Either<Failure, List<PackagePrice>>> getPackagePriceHistory(int packageId);
 
   Future<Either<Failure, PackagePrice>> getCurrentPackagePrice(int packageId);

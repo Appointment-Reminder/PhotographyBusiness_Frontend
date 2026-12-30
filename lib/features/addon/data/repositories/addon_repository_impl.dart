@@ -79,6 +79,17 @@ class AddonRepositoryImpl implements AddonRepository {
       _execute(() => remote.listMemberAddonCommissions(businessId: businessId, memberId: memberId));
 
   @override
+  Future<Either<Failure, List<AddonCommission>>> getAddonCommissionHistory({
+    required int addonId,
+    required int memberId,
+  }) =>
+      _execute(() => remote.getAddonCommissionHistory(addonId: addonId, memberId: memberId));
+
+  @override
+  Future<Either<Failure, void>> deleteAddonCommission(int commissionId) =>
+      _execute(() => remote.deleteAddonCommission(commissionId));
+
+  @override
   Future<Either<Failure, AddonCommission>> updateAddonCommission({
     required int id,
     required int commissionAmount,

@@ -202,15 +202,21 @@ class _QuestionSelectorState extends State<QuestionSelector> {
         border: Border.all(color: AppColors.border),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(question.name, style: AppTextStyles.mono10),
+        Flexible(
+          child: Text(question.name, style: AppTextStyles.mono10, softWrap: true),
+        ),
         // Subkey picker — only shown when the question has more than one subkey.
         if (question.subkeys.length > 1) ...[
           const SizedBox(width: 4),
-          GestureDetector(
+          Builder(builder: (chipContext) => GestureDetector(
             onTap: () async {
+              final box = chipContext.findRenderObject() as RenderBox;
+              final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+              final topLeft = box.localToGlobal(Offset(0, box.size.height), ancestor: overlay);
               final picked = await showMenu<String>(
                 context: context,
-                position: const RelativeRect.fromLTRB(0, 0, 0, 0),
+                position: RelativeRect.fromLTRB(
+                    topLeft.dx, topLeft.dy, overlay.size.width - topLeft.dx, 0),
                 items: [
                   for (final sk in question.subkeys)
                     PopupMenuItem(value: sk, child: Text(sk, style: AppTextStyles.mono11)),
@@ -231,7 +237,7 @@ class _QuestionSelectorState extends State<QuestionSelector> {
                 const Icon(Icons.arrow_drop_down, size: 12, color: AppColors.mutedText),
               ]),
             ),
-          ),
+          )),
         ],
         const SizedBox(width: 4),
         GestureDetector(

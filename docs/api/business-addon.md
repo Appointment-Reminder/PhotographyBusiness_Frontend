@@ -318,6 +318,23 @@ Fix a commission version in place instead of adding a new dated one, owner and a
 
 - `422` validation error (standard FastAPI `HTTPValidationError`)
 
+### `DELETE /business/addons/commissions/{commission_id}`
+
+Delete Addon Commission
+
+Delete a commission version, owner and admin only. Booked add-ons keep their commission.
+
+- **Auth:** required
+
+**Parameters**
+
+- `commission_id` (path, required, integer)
+
+**Responses**
+
+- `204` Successful Response
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
 ### `POST /business/addons/prices`
 
 Create Addon Price
@@ -770,6 +787,72 @@ The member's commission in effect on the add-on. A flat 0 when the member has no
     "commission_isPercentage",
     "effective_from"
   ]
+}
+```
+
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
+### `GET /business/addons/{addon_id}/members/{member_id}/commissions`
+
+Get Member Addon Commission History
+
+Every commission version of the member on the add-on, newest first. Owner and admin only.
+
+- **Auth:** required
+
+**Parameters**
+
+- `addon_id` (path, required, integer)
+- `member_id` (path, required, integer)
+
+**Responses**
+
+- `200` Successful Response
+
+  (`application/json`)
+
+```json
+{
+  "type": "array",
+  "items": {
+    "_schema": "AddonCommissionRead",
+    "properties": {
+      "id": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "business_member_id": {
+        "type": "integer"
+      },
+      "addon_id": {
+        "type": "integer"
+      },
+      "commission_amount": {
+        "type": "integer"
+      },
+      "commission_isPercentage": {
+        "type": "boolean"
+      },
+      "effective_from": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "type": "object",
+    "required": [
+      "business_member_id",
+      "addon_id",
+      "commission_amount",
+      "commission_isPercentage",
+      "effective_from"
+    ]
+  }
 }
 ```
 

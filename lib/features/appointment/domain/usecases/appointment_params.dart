@@ -20,8 +20,6 @@ class CreateAppointmentParams extends Equatable {
   final double priceAtBooking;
   final double depositAmount;
   final double remainingAmount;
-  final double commissionPercentAtBooking;
-  final double commissionAmountAtBooking;
   final String? appointmentLocation;
   final String? appointmentDuration;
   final String? appointmentNote;
@@ -42,8 +40,6 @@ class CreateAppointmentParams extends Equatable {
     required this.priceAtBooking,
     required this.depositAmount,
     required this.remainingAmount,
-    required this.commissionPercentAtBooking,
-    required this.commissionAmountAtBooking,
     this.appointmentLocation,
     this.appointmentDuration,
     this.appointmentNote,
@@ -66,8 +62,6 @@ class CreateAppointmentParams extends Equatable {
         priceAtBooking,
         depositAmount,
         remainingAmount,
-        commissionPercentAtBooking,
-        commissionAmountAtBooking,
         appointmentLocation,
         appointmentDuration,
         appointmentNote,
