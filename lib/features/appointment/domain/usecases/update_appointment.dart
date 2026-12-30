@@ -16,6 +16,7 @@ class UpdateAppointment extends Usecase<Appointment, UpdateAppointmentParams> {
         params.clientEmail != null ||
         params.clientPhone != null ||
         params.appointmentDate != null ||
+        params.bookedOn != null ||
         params.appointmentLocation != null ||
         params.appointmentDuration != null ||
         params.appointmentNote != null ||
@@ -34,6 +35,7 @@ class UpdateAppointment extends Usecase<Appointment, UpdateAppointmentParams> {
       clientEmail: params.clientEmail,
       clientPhone: params.clientPhone,
       appointmentDate: params.appointmentDate,
+      bookedOn: params.bookedOn,
       appointmentLocation: params.appointmentLocation,
       appointmentDuration: params.appointmentDuration,
       appointmentNote: params.appointmentNote,

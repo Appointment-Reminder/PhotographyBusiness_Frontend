@@ -27,6 +27,7 @@ class FakeRepository implements AppointmentRepository {
     String? clientEmail,
     String? clientPhone,
     DateTime? appointmentDate,
+    DateTime? bookedOn,
     String? appointmentLocation,
     String? appointmentDuration,
     String? appointmentNote,

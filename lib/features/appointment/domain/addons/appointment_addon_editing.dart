@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
+import 'package:photography_business_frontend/core/utils/effective_date.dart';
 import 'package:photography_business_frontend/features/addon/domain/entities/addon.dart';
+import 'package:photography_business_frontend/features/addon/domain/entities/addon_price.dart';
 import '../entities/appointment_addon.dart';
 
 /// Who may change an Appointment's Add-ons, and when. The backend still
@@ -42,13 +44,21 @@ class AddonDraft extends Equatable {
   List<Object?> get props => [quantities];
 }
 
+/// The price an Add-on takes on an Appointment: the one in effect on the
+/// session day, else its first one. Add-ons without a price are absent.
+Map<int, int> addonPricesOn(Map<int, List<AddonPrice>> histories, DateTime sessionDate) => {
+      for (final e in histories.entries)
+        if (inEffectOn<AddonPrice>(e.value, sessionDate, (p) => p.effectiveFrom) case final price?)
+          e.key: price.price,
+    };
+
 /// An Add-on the editor shows, and whether the user may newly select it.
 class AddonChoice extends Equatable {
   final Addon addon;
 
   /// False for an inactive Add-on already on the Appointment: it stays shown
   /// (history stays truthful) but cannot be newly selected. Also false for an
-  /// Add-on with no current price, which the backend could not freeze.
+  /// Add-on with no price at all, which the backend could not freeze.
   final bool canSelectNew;
   const AddonChoice(this.addon, {required this.canSelectNew});
 
@@ -56,12 +66,13 @@ class AddonChoice extends Equatable {
   List<Object?> get props => [addon, canSelectNew];
 
   /// Active Add-ons, plus inactive ones already on the Appointment.
-  static List<AddonChoice> build(List<Addon> catalog, List<AppointmentAddon> onAppointment) {
+  static List<AddonChoice> build(
+      List<Addon> catalog, List<AppointmentAddon> onAppointment, Map<int, int> prices) {
     final onIds = {for (final a in onAppointment) a.addonId};
     return [
       for (final a in catalog)
         if (a.isActive || onIds.contains(a.id))
-          AddonChoice(a, canSelectNew: a.isActive && a.currentPrice != null),
+          AddonChoice(a, canSelectNew: a.isActive && prices.containsKey(a.id)),
     ];
   }
 }

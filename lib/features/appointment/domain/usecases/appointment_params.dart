@@ -14,6 +14,9 @@ class CreateAppointmentParams extends Equatable {
   final String? clientEmail;
   final String? clientPhone;
   final DateTime appointmentDate;
+
+  /// Date only; left out, the backend uses today.
+  final DateTime? bookedOn;
   final double priceAtBooking;
   final double depositAmount;
   final double remainingAmount;
@@ -33,6 +36,7 @@ class CreateAppointmentParams extends Equatable {
     this.clientEmail,
     this.clientPhone,
     required this.appointmentDate,
+    this.bookedOn,
     required this.priceAtBooking,
     required this.depositAmount,
     required this.remainingAmount,
@@ -54,6 +58,7 @@ class CreateAppointmentParams extends Equatable {
         clientEmail,
         clientPhone,
         appointmentDate,
+        bookedOn,
         priceAtBooking,
         depositAmount,
         remainingAmount,
@@ -96,6 +101,9 @@ class UpdateAppointmentParams extends Equatable {
   final String? clientEmail;
   final String? clientPhone;
   final DateTime? appointmentDate;
+
+  /// Owner and admin only: a photographer's update must leave it out.
+  final DateTime? bookedOn;
   final String? appointmentLocation;
   final String? appointmentDuration;
   final String? appointmentNote;
@@ -112,6 +120,7 @@ class UpdateAppointmentParams extends Equatable {
     this.clientEmail,
     this.clientPhone,
     this.appointmentDate,
+    this.bookedOn,
     this.appointmentLocation,
     this.appointmentDuration,
     this.appointmentNote,
@@ -130,6 +139,7 @@ class UpdateAppointmentParams extends Equatable {
         clientEmail,
         clientPhone,
         appointmentDate,
+        bookedOn,
         appointmentLocation,
         appointmentDuration,
         appointmentNote,

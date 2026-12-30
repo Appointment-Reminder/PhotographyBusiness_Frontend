@@ -10,14 +10,9 @@ class BusinessFigures extends Equatable {
   final int appointmentsMade;
   final int appointmentsBooked;
 
-  /// What the Business owes its Members (the photographers' share).
-  final double commissionPayable;
-
-  /// Owner only: null for an admin. The split parts add up to the total.
+  /// Owner only: null for an admin. The Business's share of every deposit is [ownerTakeDeposit].
   final double? ownerTake;
   final double ownerTakeDeposit;
-  final double ownerTakeShooting;
-  final double ownerTakeAddons;
   final double averageAppointmentValue;
   final int unresolvedAddons;
   final int commissionsAboveBalance;
@@ -30,11 +25,8 @@ class BusinessFigures extends Equatable {
     required this.bookedRevenue,
     required this.appointmentsMade,
     this.appointmentsBooked = 0,
-    required this.commissionPayable,
     this.ownerTake,
     this.ownerTakeDeposit = 0,
-    this.ownerTakeShooting = 0,
-    this.ownerTakeAddons = 0,
     this.averageAppointmentValue = 0,
     required this.unresolvedAddons,
     required this.commissionsAboveBalance,
@@ -49,11 +41,8 @@ class BusinessFigures extends Equatable {
         bookedRevenue,
         appointmentsMade,
         appointmentsBooked,
-        commissionPayable,
         ownerTake,
         ownerTakeDeposit,
-        ownerTakeShooting,
-        ownerTakeAddons,
         averageAppointmentValue,
         unresolvedAddons,
         commissionsAboveBalance,
@@ -65,6 +54,8 @@ class MemberRow extends Equatable {
   final int? memberId;
   final String name;
   final double income;
+  final double shootingIncome;
+  final double addonsIncome;
   final double bookedRevenue;
   final int appointmentsMade;
   final int appointmentsBooked;
@@ -81,6 +72,8 @@ class MemberRow extends Equatable {
     this.memberId,
     required this.name,
     required this.income,
+    this.shootingIncome = 0,
+    this.addonsIncome = 0,
     required this.bookedRevenue,
     required this.appointmentsMade,
     this.appointmentsBooked = 0,
@@ -99,6 +92,8 @@ class MemberRow extends Equatable {
         memberId,
         name,
         income,
+        shootingIncome,
+        addonsIncome,
         bookedRevenue,
         appointmentsMade,
         appointmentsBooked,
@@ -120,7 +115,6 @@ class Comparison extends Equatable {
   final double? bookedRevenueChange;
   final double? appointmentsMadeChange;
   final double? appointmentsBookedChange;
-  final double? commissionPayableChange;
   final double? ownerTakeChange;
   final double previousAverageAppointmentValue;
 
@@ -131,7 +125,6 @@ class Comparison extends Equatable {
     this.bookedRevenueChange,
     this.appointmentsMadeChange,
     this.appointmentsBookedChange,
-    this.commissionPayableChange,
     this.ownerTakeChange,
     this.previousAverageAppointmentValue = 0,
   });
@@ -144,7 +137,6 @@ class Comparison extends Equatable {
         bookedRevenueChange,
         appointmentsMadeChange,
         appointmentsBookedChange,
-        commissionPayableChange,
         ownerTakeChange,
         previousAverageAppointmentValue,
       ];

@@ -1,10 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:photography_business_frontend/core/utils/effective_date.dart';
 import '../../domain/entities/overview.dart';
 import '../../domain/entities/timeframe.dart';
 import '../models/overview_models.dart';
 
-String _isoDate(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class OverviewRemoteDatasource {
   final Dio client;
@@ -17,8 +16,8 @@ class OverviewRemoteDatasource {
     required OverviewBucket groupBy,
   }) async {
     final r = await client.get('/business/$businessId/overview', queryParameters: {
-      'from': _isoDate(timeframe.start),
-      'to': _isoDate(timeframe.end),
+      'from': isoDay(timeframe.start),
+      'to': isoDay(timeframe.end),
       'group_by': groupBy.name,
     });
     return overviewFromJson(r.data);

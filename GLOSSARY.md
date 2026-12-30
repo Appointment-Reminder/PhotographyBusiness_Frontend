@@ -8,6 +8,8 @@
 
 **Appointment**: A client's booked photo session with a Business, with date, location, duration, pricing and a status.
 
+**Booked-on date**: The day the client made the booking of an Appointment; not the day of the session. It can be in the past, never in the future, and it decides which Timeframe the Appointment is booked in.
+
 **Appointment Status**: Where an Appointment stands in its lifecycle: new, needs assignment, pending (assigned, awaiting the photoshoot), pending selection, pending editing, pending review, completed, canceled or refunded.
 
 **Appointment Event**: A named step that moves an Appointment from one Appointment Status to the next (photoshoot, selection, editing, review, cancel, refund, and the "remove" steps that go back). A status is never set directly; only events change it, except that assigning a Business Member to an Appointment needing assignment moves it to pending by itself.
@@ -18,13 +20,13 @@
 
 **Package Category**: A grouping of Packages within a Business.
 
-**Package Price**: A price for a Package that applies from an effective date; the current one is used at booking.
+**Package Price**: A price for a Package that applies from an effective date; the one in effect on the Appointment's booked-on date is used at booking (the first one, if the date is earlier than all of them).
 
 **Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date. It applies to Appointments booked from that date; an Appointment already booked keeps its commission.
 
 **Add-on**: An optional extra a Business sells on top of an Appointment's Package (e.g. extra hour, drone footage). It can carry a duration and a quantity, and is deactivated rather than deleted.
 
-**Add-on Price**: A price for an Add-on that applies from an effective date; the current one is used when the Add-on is added to an Appointment.
+**Add-on Price**: A price for an Add-on that applies from an effective date; the one in effect on the Appointment's session day is used when the Add-on is added to it (the first one, if the day is earlier than all of them).
 
 **Add-on Commission**: The amount or percentage a Business Member earns on an Add-on, effective from a date; a Member with none earns a flat 0. It applies to Add-ons attached from that date; an Appointment Add-on keeps its commission.
 
@@ -36,15 +38,11 @@
 
 **Team**: The Business Members of the Selected Business, as labelled in the app (not the login User), with the Member Commissions and Add-on Commissions each one earns.
 
-**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and commission payable, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
+**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and earnings, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
 
 **Timeframe**: The inclusive range of days a Dashboard covers; it opens on the current month.
 
-**My earnings**: The commission the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row.
-
-**Business earnings (Owner take)**: What the Business keeps after paying its Members over the Timeframe; visible to the owner only.
-
-**Commission payable**: The total commission the Business owes all its Members over the Timeframe.
+**My earnings**: What the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row. For a photographer or admin it is their commission. For the owner it is what the Business keeps, split into their own shoots (shooting and add-ons income), the Business's share of each other Member's shoots, and the Business's share of deposits.
 
 **Income source**: One of the three parts money is received as: Deposit, Shooting session (the balance paid on the Package) or Add-ons.
 
