@@ -65,6 +65,9 @@ class AppointmentDetailPanel extends StatelessWidget {
               Text(DateFormat('EEEE, d MMMM').format(start),
                   style: AppTextStyles.body14.copyWith(fontWeight: FontWeight.w600)),
               Text(time, style: AppTextStyles.monoMuted11),
+              if (a.bookedOn != null)
+                Text('Booked on ${DateFormat('d MMM yyyy').format(a.bookedOn!)}',
+                    style: AppTextStyles.muted12),
             ]),
             if (a.appointmentLocation != null)
               _Section('Location', [Text('📍 ${a.appointmentLocation}', style: AppTextStyles.body14)]),

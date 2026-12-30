@@ -134,6 +134,17 @@ Create Appointment
           "type": "null"
         }
       ]
+    },
+    "booked_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "type": "object",
@@ -240,8 +251,7 @@ Create Appointment
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -458,6 +468,10 @@ Create Appointment
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -492,6 +506,7 @@ Create Appointment
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -602,8 +617,7 @@ Get all appointments for the currently loggedin user for business
       "referral_source": {
         "anyOf": [
           {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           {
             "type": "null"
@@ -820,6 +834,10 @@ Get all appointments for the currently loggedin user for business
       "status": {
         "type": "string"
       },
+      "booked_on": {
+        "type": "string",
+        "format": "date"
+      },
       "created_at": {
         "type": "string",
         "format": "date-time"
@@ -854,6 +872,7 @@ Get all appointments for the currently loggedin user for business
       "number_of_persons",
       "privacy_opt_out",
       "status",
+      "booked_on",
       "created_at",
       "updated_at"
     ],
@@ -962,8 +981,7 @@ Get a single appointment for the currently logged in user for business
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -1180,6 +1198,10 @@ Get a single appointment for the currently logged in user for business
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -1214,6 +1236,7 @@ Get a single appointment for the currently logged in user for business
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -1353,6 +1376,17 @@ Update a single appointment for the currently logged in user
           "type": "null"
         }
       ]
+    },
+    "booked_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "type": "object"
@@ -1444,8 +1478,7 @@ Update a single appointment for the currently logged in user
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -1662,6 +1695,10 @@ Update a single appointment for the currently logged in user
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -1696,6 +1733,7 @@ Update a single appointment for the currently logged in user
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -1824,8 +1862,7 @@ Add an Add-on to an appointment. Allowed until the appointment is completed, can
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -2042,6 +2079,10 @@ Add an Add-on to an appointment. Allowed until the appointment is completed, can
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -2076,6 +2117,7 @@ Add an Add-on to an appointment. Allowed until the appointment is completed, can
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -2208,8 +2250,7 @@ canceled or refunded.
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -2426,6 +2467,10 @@ canceled or refunded.
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -2460,6 +2505,7 @@ canceled or refunded.
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -2585,8 +2631,7 @@ Change the quantity of an Add-on already on the appointment, at its frozen unit 
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -2803,6 +2848,10 @@ Change the quantity of an Add-on already on the appointment, at its frozen unit 
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -2837,6 +2886,7 @@ Change the quantity of an Add-on already on the appointment, at its frozen unit 
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -2945,8 +2995,7 @@ Remove an Add-on from the appointment.
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -3163,6 +3212,10 @@ Remove an Add-on from the appointment.
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -3197,6 +3250,490 @@ Remove an Add-on from the appointment.
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
+    "created_at",
+    "updated_at"
+  ],
+  "description": "Request schema for reading appointment"
+}
+```
+
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
+### `PATCH /appointments/business/{business_id}/appointments/{appointment_id}/correction`
+
+Correct Appointment
+
+Appointment Correction, for the owner or an admin: fix mistakes whatever the status.
+
+- **Auth:** required
+
+**Parameters**
+
+- `business_id` (path, required, integer)
+- `appointment_id` (path, required, integer)
+
+**Request body** (`application/json`)
+
+```json
+{
+  "_schema": "AppointmentCorrectionRequest",
+  "properties": {
+    "package_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "member_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "total_price": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deposit_amount": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commission_amount": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "addons": {
+      "anyOf": [
+        {
+          "items": {
+            "_schema": "AddonLineCorrectionRequest",
+            "properties": {
+              "addon_id": {
+                "type": "integer"
+              },
+              "quantity": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_price": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit_commission_amount": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "type": "object",
+            "required": [
+              "addon_id"
+            ]
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "description": "Appointment Correction: every field is optional. Totals include Add-ons; `addons` is the whole set."
+}
+```
+
+**Responses**
+
+- `200` Successful Response
+
+  (`application/json`)
+
+```json
+{
+  "_schema": "AppointmentRead",
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "business_id": {
+      "type": "integer"
+    },
+    "member_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "form_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "package_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "package_price_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "client_first_name": {
+      "type": "string"
+    },
+    "client_last_name": {
+      "type": "string"
+    },
+    "client_phone": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "client_email": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "referral_source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "price_at_booking": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deposit_amount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "remaining_amount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commission_percent_at_booking": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commission_amount_at_booking": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "appointment_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "appointment_location": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "appointment_duration": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "appointment_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "number_of_persons": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "privacy_opt_out": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "addons": {
+      "items": {
+        "_schema": "AppointmentAddonRead",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "addon_id": {
+            "type": "integer"
+          },
+          "addon_price_id": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "unit_duration": {
+            "type": "integer"
+          },
+          "unit_commission_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_commission_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_total": {
+            "type": "number"
+          },
+          "commission_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "addon_id",
+          "addon_price_id",
+          "quantity",
+          "unit_price",
+          "unit_duration",
+          "unit_commission_percent",
+          "unit_commission_amount",
+          "price_total",
+          "commission_total"
+        ]
+      },
+      "type": "array",
+      "default": []
+    },
+    "unresolved_addons": {
+      "items": {
+        "_schema": "UnresolvedAddonRead",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "raw_label": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "raw_label"
+        ]
+      },
+      "type": "array",
+      "default": []
+    },
+    "status": {
+      "type": "string"
+    },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "business_id",
+    "member_id",
+    "form_id",
+    "package_id",
+    "package_price_id",
+    "client_first_name",
+    "client_last_name",
+    "client_phone",
+    "client_email",
+    "referral_source",
+    "price_at_booking",
+    "deposit_amount",
+    "remaining_amount",
+    "commission_percent_at_booking",
+    "commission_amount_at_booking",
+    "appointment_date",
+    "appointment_location",
+    "appointment_duration",
+    "appointment_note",
+    "number_of_persons",
+    "privacy_opt_out",
+    "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -3326,8 +3863,7 @@ Resolve an Unresolved Add-on by picking an Add-on from the catalogue.
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -3544,6 +4080,10 @@ Resolve an Unresolved Add-on by picking an Add-on from the catalogue.
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -3578,6 +4118,7 @@ Resolve an Unresolved Add-on by picking an Add-on from the catalogue.
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -3684,8 +4225,7 @@ Advance Appointment
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -3902,6 +4442,10 @@ Advance Appointment
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -3936,6 +4480,7 @@ Advance Appointment
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],
@@ -4045,8 +4590,7 @@ get all the appointments pending a review
       "referral_source": {
         "anyOf": [
           {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           {
             "type": "null"
@@ -4263,6 +4807,10 @@ get all the appointments pending a review
       "status": {
         "type": "string"
       },
+      "booked_on": {
+        "type": "string",
+        "format": "date"
+      },
       "created_at": {
         "type": "string",
         "format": "date-time"
@@ -4297,6 +4845,7 @@ get all the appointments pending a review
       "number_of_persons",
       "privacy_opt_out",
       "status",
+      "booked_on",
       "created_at",
       "updated_at"
     ],
@@ -4406,8 +4955,7 @@ Get all appointments for the currently logged in photographer
       "referral_source": {
         "anyOf": [
           {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           },
           {
             "type": "null"
@@ -4624,6 +5172,10 @@ Get all appointments for the currently logged in photographer
       "status": {
         "type": "string"
       },
+      "booked_on": {
+        "type": "string",
+        "format": "date"
+      },
       "created_at": {
         "type": "string",
         "format": "date-time"
@@ -4658,6 +5210,7 @@ Get all appointments for the currently logged in photographer
       "number_of_persons",
       "privacy_opt_out",
       "status",
+      "booked_on",
       "created_at",
       "updated_at"
     ],
@@ -4790,8 +5343,7 @@ Update the payments for the currently logged in user for business
     "referral_source": {
       "anyOf": [
         {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         {
           "type": "null"
@@ -5008,6 +5560,10 @@ Update the payments for the currently logged in user for business
     "status": {
       "type": "string"
     },
+    "booked_on": {
+      "type": "string",
+      "format": "date"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time"
@@ -5042,6 +5598,7 @@ Update the payments for the currently logged in user for business
     "number_of_persons",
     "privacy_opt_out",
     "status",
+    "booked_on",
     "created_at",
     "updated_at"
   ],

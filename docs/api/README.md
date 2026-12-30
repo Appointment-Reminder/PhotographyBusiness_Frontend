@@ -7,7 +7,7 @@ Generated from `openapi.json`. Read the file for the feature you are building.
 
 | File | Tag | Endpoints |
 |---|---|---|
-| [appointments.md](appointments.md) | appointments | 14 |
+| [appointments.md](appointments.md) | appointments | 15 |
 | [business.md](business.md) | business | 4 |
 | [business-addon.md](business-addon.md) | business - addon | 12 |
 | [business-member-commission.md](business-member-commission.md) | business - member - commission | 4 |
@@ -15,7 +15,7 @@ Generated from `openapi.json`. Read the file for the feature you are building.
 | [business-overview.md](business-overview.md) | business - overview | 1 |
 | [business-package.md](business-package.md) | business - package | 5 |
 | [business-package-category.md](business-package-category.md) | business - package - category | 4 |
-| [business-package-price.md](business-package-price.md) | business - package - price | 4 |
+| [business-package-price.md](business-package-price.md) | business - package - price | 6 |
 | [health.md](health.md) | health | 1 |
 | [jotform-webhooks.md](jotform-webhooks.md) | jotform-webhooks | 19 |
 | [untagged.md](untagged.md) | untagged | 1 |

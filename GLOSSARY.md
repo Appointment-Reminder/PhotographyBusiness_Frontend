@@ -8,6 +8,8 @@
 
 **Appointment**: A client's booked photo session with a Business, with date, location, duration, pricing and a status.
 
+**Booked-on date**: The day the client made the booking of an Appointment; not the day of the session. It can be in the past, never in the future, and it decides which Timeframe the Appointment is booked in.
+
 **Appointment Status**: Where an Appointment stands in its lifecycle: new, needs assignment, pending (assigned, awaiting the photoshoot), pending selection, pending editing, pending review, completed, canceled or refunded.
 
 **Appointment Event**: A named step that moves an Appointment from one Appointment Status to the next (photoshoot, selection, editing, review, cancel, refund, and the "remove" steps that go back). A status is never set directly; only events change it, except that assigning a Business Member to an Appointment needing assignment moves it to pending by itself.
@@ -18,13 +20,13 @@
 
 **Package Category**: A grouping of Packages within a Business.
 
-**Package Price**: A price for a Package that applies from an effective date; the current one is used at booking.
+**Package Price**: A price for a Package that applies from an effective date; the one in effect on the Appointment's booked-on date is used at booking (the first one, if the date is earlier than all of them).
 
 **Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date.
 
 **Add-on**: An optional extra a Business sells on top of an Appointment's Package (e.g. extra hour, drone footage). It can carry a duration and a quantity, and is deactivated rather than deleted.
 
-**Add-on Price**: A price for an Add-on that applies from an effective date; the current one is used when the Add-on is added to an Appointment.
+**Add-on Price**: A price for an Add-on that applies from an effective date; the one in effect on the Appointment's session day is used when the Add-on is added to it (the first one, if the day is earlier than all of them).
 
 **Add-on Commission**: The amount or percentage a Business Member earns on an Add-on, effective from a date; a Member with none earns a flat 0.
 

@@ -21,6 +21,10 @@ class Appointment extends Equatable {
   final double? commissionPercentAtBooking;
   final double? commissionAmountAtBooking;
   final DateTime appointmentDate;
+
+  /// The day the client made the booking. Null only from a backend that does
+  /// not send it yet.
+  final DateTime? bookedOn;
   final String? appointmentLocation;
   final int? appointmentDuration;
   final String? appointmentNote;
@@ -50,6 +54,7 @@ class Appointment extends Equatable {
     this.commissionPercentAtBooking,
     this.commissionAmountAtBooking,
     required this.appointmentDate,
+    this.bookedOn,
     this.appointmentLocation,
     this.appointmentDuration,
     this.appointmentNote,
@@ -80,6 +85,7 @@ class Appointment extends Equatable {
         commissionPercentAtBooking: commissionPercentAtBooking,
         commissionAmountAtBooking: commissionAmountAtBooking,
         appointmentDate: appointmentDate,
+        bookedOn: bookedOn,
         appointmentLocation: appointmentLocation,
         appointmentDuration: appointmentDuration,
         appointmentNote: appointmentNote,
@@ -117,6 +123,7 @@ class Appointment extends Equatable {
         commissionPercentAtBooking,
         commissionAmountAtBooking,
         appointmentDate,
+        bookedOn,
         appointmentLocation,
         appointmentDuration,
         appointmentNote,

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:photography_business_frontend/core/utils/effective_date.dart';
 import '../models/appointment_model.dart';
 import '../../domain/entities/appointment.dart';
 import '../../domain/workflow/appointment_event.dart';
@@ -18,6 +19,7 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
     required String clientFirstName,
     required String clientLastName,
     required DateTime appointmentDate,
+    DateTime? bookedOn,
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
@@ -34,6 +36,7 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
         'client_first_name': clientFirstName,
         'client_last_name': clientLastName,
         'appointment_date': appointmentDate.toIso8601String(),
+        if (bookedOn != null) 'booked_on': isoDay(bookedOn),
         'price_at_booking': priceAtBooking,
         'deposit_amount': depositAmount,
         'remaining_amount': remainingAmount,
@@ -87,6 +90,7 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
     String? clientEmail,
     String? clientPhone,
     DateTime? appointmentDate,
+    DateTime? bookedOn,
     String? appointmentLocation,
     String? appointmentDuration,
     String? appointmentNote,
@@ -104,6 +108,7 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
         if (clientPhone != null) 'client_phone': clientPhone,
         if (appointmentDate != null)
           'appointment_date': appointmentDate.toIso8601String(),
+        if (bookedOn != null) 'booked_on': isoDay(bookedOn),
         if (appointmentLocation != null) 'appointment_location': appointmentLocation,
         if (appointmentDuration != null) 'appointment_duration': appointmentDuration,
         if (appointmentNote != null) 'appointment_note': appointmentNote,

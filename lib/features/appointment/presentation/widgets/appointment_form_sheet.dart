@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import 'package:photography_business_frontend/core/utils/effective_date.dart';
 import 'package:photography_business_frontend/features/business/domain/usecases/member_params.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/commission_providers.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
@@ -11,6 +13,7 @@ import 'package:photography_business_frontend/features/package/presentation/prov
 
 import '../../domain/entities/appointment.dart';
 import '../../domain/usecases/appointment_params.dart';
+import '../providers/appointment_addon_providers.dart';
 import '../providers/appointment_providers.dart';
 
 /// Returns true if something was saved, so the caller can refresh its list.
@@ -58,6 +61,12 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
       text: widget.existing?.commissionAmountAtBooking?.toStringAsFixed(0) ?? '');
 
   late DateTime _date = widget.existing?.appointmentDate ?? DateTime.now();
+  /// The day the client made the booking; a new one starts at today (Paris).
+  late DateTime _bookedOn = widget.existing?.bookedOn ?? parisToday(DateTime.now());
+
+  /// The amount fields the user typed in, which prefilling leaves alone.
+  final _typed = <TextEditingController>{};
+
   int? _memberId;
   int? _packageId;
   int? _packagePriceId;
@@ -106,27 +115,48 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
         ));
   }
 
-  /// Fill price/commission fields from the package's current price + this
-  /// member's commission on it. Only overwrites fields the user hasn't
-  /// already typed something into, so re-picking a package doesn't blow away
-  /// manual edits.
-  Future<void> _onPackageChanged(int? packageId, PackagesPricingMapState pricingState) async {
-    setState(() => _packageId = packageId);
-    if (packageId == null) return;
-
-    final prices = [...(pricingState.pricesByPackage[packageId] ?? const <PackagePrice>[])]
-      ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
-    final current = prices.isEmpty ? null : prices.last;
-
+  Future<void> _pickBookedOn() async {
+    final today = parisToday(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _bookedOn,
+      firstDate: DateTime(2000),
+      lastDate: _bookedOn.isAfter(today) ? _bookedOn : today,
+    );
+    if (picked == null || !mounted) return;
     setState(() {
-      _packagePriceId = current?.id;
-      if (current != null) {
-        if (_priceCtrl.text.isEmpty) _priceCtrl.text = current.totalPrice.toString();
-        if (_depositCtrl.text.isEmpty) _depositCtrl.text = current.depositAmount.toString();
-        if (_remainingCtrl.text.isEmpty) _remainingCtrl.text = current.remainingAmount.toString();
-      }
+      _bookedOn = picked;
+      if (!_isEdit) _prefillAmounts(ref.read(packagesPricingMapProvider));
     });
+  }
 
+  /// Takes the price id and the amounts from the Package Price in effect on the
+  /// booked-on date. Amounts the user typed stay.
+  void _prefillAmounts(PackagesPricingMapState pricingState) {
+    if (_packageId == null) return;
+    final price = inEffectOn<PackagePrice>(
+      pricingState.pricesByPackage[_packageId] ?? const [],
+      _bookedOn,
+      (p) => p.effectiveFrom,
+    );
+    _packagePriceId = price?.id;
+    for (final (ctrl, amount) in [
+      (_priceCtrl, price?.totalPrice),
+      (_depositCtrl, price?.depositAmount),
+      (_remainingCtrl, price?.remainingAmount),
+    ]) {
+      if (ctrl.text.isEmpty || !_typed.contains(ctrl)) ctrl.text = amount?.toString() ?? '';
+    }
+  }
+
+  /// Fills the price fields from the package, and this member's commission on
+  /// it.
+  Future<void> _onPackageChanged(int? packageId, PackagesPricingMapState pricingState) async {
+    setState(() {
+      _packageId = packageId;
+      _prefillAmounts(pricingState);
+    });
+    if (packageId == null) return;
     await _refreshCommission();
   }
 
@@ -156,6 +186,10 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
       _lastNameCtrl.text.trim().isNotEmpty &&
       (_isEdit || (_packageId != null && _packagePriceId != null));
 
+  /// On an existing Appointment only an owner or admin may correct it.
+  bool get _canEditBookedOn =>
+      widget.existing?.bookedOn != null && ref.read(isBusinessManagerProvider(widget.businessId));
+
   Future<void> _submit() async {
     final notifier = ref.read(appointmentFormNotifierProvider.notifier);
     final ok = _isEdit
@@ -167,6 +201,8 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             clientEmail: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
             clientPhone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
             appointmentDate: _date,
+            // Only an owner or admin may send it, and only a change is sent.
+            bookedOn: _canEditBookedOn && _bookedOn != widget.existing!.bookedOn ? _bookedOn : null,
             appointmentLocation: _locationCtrl.text.trim().isEmpty ? null : _locationCtrl.text.trim(),
             appointmentDuration: _durationCtrl.text.trim().isEmpty ? null : _durationCtrl.text.trim(),
             appointmentNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
@@ -183,6 +219,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             clientEmail: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
             clientPhone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
             appointmentDate: _date,
+            bookedOn: _bookedOn,
             priceAtBooking: double.tryParse(_priceCtrl.text.trim()) ?? 0,
             depositAmount: double.tryParse(_depositCtrl.text.trim()) ?? 0,
             remainingAmount: double.tryParse(_remainingCtrl.text.trim()) ?? 0,
@@ -201,6 +238,8 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     final formState = ref.watch(appointmentFormNotifierProvider);
     final membersState = ref.watch(businessMembersProvider(widget.businessId));
     final pricingState = ref.watch(packagesPricingMapProvider);
+    final showBookedOn = !_isEdit ||
+        (widget.existing!.bookedOn != null && ref.watch(isBusinessManagerProvider(widget.businessId)));
 
     final allPackages = <MapEntry<PackageCategoryLabel, Package>>[
       for (final entry in pricingState.packagesByCategory.entries)
@@ -275,6 +314,16 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                 ),
               ),
             ),
+            if (showBookedOn) ...[
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: _pickBookedOn,
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Booked on'),
+                  child: Text(DateFormat('d MMM yyyy').format(_bookedOn)),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             if (!_isEdit) ...[
               DropdownButtonFormField<int>(
@@ -300,6 +349,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _priceCtrl,
+                    onChanged: (_) => _typed.add(_priceCtrl),
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(labelText: 'Price at booking'),
                   ),
@@ -308,6 +358,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _depositCtrl,
+                    onChanged: (_) => _typed.add(_depositCtrl),
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(labelText: 'Deposit'),
                   ),
@@ -316,6 +367,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _remainingCtrl,
+                    onChanged: (_) => _typed.add(_remainingCtrl),
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(labelText: 'Remaining'),
                   ),

@@ -89,6 +89,109 @@ Create a new package for business and package, owner and admin only
 
 - `422` validation error (standard FastAPI `HTTPValidationError`)
 
+### `PUT /business/packages/prices/{price_id}`
+
+Correct Price
+
+Fix a package price in place instead of adding a new dated one, owner and admin only. 409 if another version has that date.
+
+- **Auth:** required
+
+**Parameters**
+
+- `price_id` (path, required, integer)
+
+**Request body** (`application/json`)
+
+```json
+{
+  "_schema": "PackagePriceUpdate",
+  "properties": {
+    "total_price": {
+      "type": "integer"
+    },
+    "deposit_amount": {
+      "type": "integer"
+    },
+    "remaining_amount": {
+      "type": "integer"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "type": "object",
+  "required": [
+    "total_price",
+    "deposit_amount",
+    "remaining_amount",
+    "effective_from"
+  ]
+}
+```
+
+**Responses**
+
+- `200` Successful Response
+
+  (`application/json`)
+
+```json
+{
+  "_schema": "PackagePriceRead",
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "package_id": {
+      "type": "integer"
+    },
+    "total_price": {
+      "type": "integer"
+    },
+    "deposit_amount": {
+      "type": "integer"
+    },
+    "remaining_amount": {
+      "type": "integer"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "package_id",
+    "total_price",
+    "deposit_amount",
+    "remaining_amount",
+    "effective_from"
+  ]
+}
+```
+
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
+### `DELETE /business/packages/prices/{price_id}`
+
+Delete Price
+
+Delete a package price no appointment uses, owner and admin only. 409 if an appointment is booked on it.
+
+- **Auth:** required
+
+**Parameters**
+
+- `price_id` (path, required, integer)
+
+**Responses**
+
+- `204` Successful Response
+- `422` validation error (standard FastAPI `HTTPValidationError`)
+
 ### `GET /business/packages/{package_id}/prices`
 
 Get Prices History

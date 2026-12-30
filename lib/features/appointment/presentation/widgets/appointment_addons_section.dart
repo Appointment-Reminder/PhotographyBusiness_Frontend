@@ -10,6 +10,8 @@ import '../../domain/entities/appointment.dart';
 import '../providers/appointment_addon_providers.dart';
 import '../providers/appointment_providers.dart';
 
+const _pricesFailed = 'Could not load the add-on prices';
+
 /// The Add-ons part of an Appointment's expanded row: its Add-ons with the
 /// Add-on total on its own line, Unresolved Add-ons as warning chips, and (for
 /// owner and admin, while the Appointment is open) the editor and Resolve.
@@ -51,10 +53,23 @@ class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSect
     if (error != null) _snack(error);
   }
 
-  Future<void> _resolve(int unresolvedId, List<AddonChoice> choices) async {
+  Future<void> _resolve(int unresolvedId) async {
+    final Map<int, int> prices;
+    // Listened to while awaited, so it is not disposed mid-read.
+    final subscription = ref.listenManual(addonPriceHistoriesProvider, (_, _) {});
+    try {
+      prices = addonPricesOn(await ref.read(addonPriceHistoriesProvider.future), _a.appointmentDate);
+    } catch (_) {
+      _snack(_pricesFailed);
+      return;
+    } finally {
+      subscription.close();
+    }
+    if (!mounted) return;
+    final choices = AddonChoice.build(ref.read(addonCatalogProvider).addons, _a.addons, prices);
     final picked = await showDialog<({Addon addon, int quantity})>(
       context: context,
-      builder: (_) => _ResolveDialog(choices: choices, prices: ref.read(addonCatalogProvider).currentPrices),
+      builder: (_) => _ResolveDialog(choices: choices, prices: prices),
     );
     if (picked == null) return;
     final error = await ref.read(appointmentListNotifierProvider(widget.businessId).notifier).resolveAddon(
@@ -76,8 +91,10 @@ class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSect
 
     if (_a.addons.isEmpty && _a.unresolvedAddons.isEmpty && !canEdit) return const SizedBox.shrink();
 
-    final choices = AddonChoice.build(catalog.addons, _a.addons);
     final draft = _draft;
+    // Only the editor previews prices, so they are read only while it is open.
+    final histories = draft == null ? null : ref.watch(addonPriceHistoriesProvider);
+    final prices = addonPricesOn(histories?.valueOrNull ?? const {}, _a.appointmentDate);
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -96,17 +113,20 @@ class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSect
             ),
         ]),
         const SizedBox(height: 8),
-        if (draft != null)
+        if (draft != null && histories!.isLoading)
+          const LinearProgressIndicator()
+        else if (draft != null) ...[
+          if (histories!.hasError) Text(_pricesFailed, style: AppTextStyles.muted12),
           _Editor(
-            choices: choices,
-            prices: catalog.currentPrices,
+            choices: AddonChoice.build(catalog.addons, _a.addons, prices),
+            prices: prices,
             draft: draft,
             saving: _saving,
             onChanged: (d) => setState(() => _draft = d),
             onSave: _save,
             onCancel: () => setState(() => _draft = null),
-          )
-        else ...[
+          ),
+        ] else ...[
           for (final line in _a.addons)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -140,7 +160,7 @@ class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSect
                 for (final u in _a.unresolvedAddons)
                   _UnresolvedChip(
                     label: u.rawLabel,
-                    onResolve: canEdit ? () => _resolve(u.id, choices) : null,
+                    onResolve: canEdit ? () => _resolve(u.id) : null,
                   ),
               ]),
             ),

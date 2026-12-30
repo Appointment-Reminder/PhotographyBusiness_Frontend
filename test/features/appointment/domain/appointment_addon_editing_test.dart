@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photography_business_frontend/features/addon/domain/entities/addon.dart';
+import 'package:photography_business_frontend/features/addon/domain/entities/addon_price.dart';
 import 'package:photography_business_frontend/features/appointment/domain/addons/appointment_addon_editing.dart';
 import 'package:photography_business_frontend/features/appointment/domain/entities/appointment_addon.dart';
 
@@ -11,7 +12,7 @@ AppointmentAddon onAppointment(int addonId, int quantity) => AppointmentAddon(
       priceTotal: 10.0 * quantity,
     );
 
-Addon addon(int id, {bool active = true, int? price = 10}) => Addon(
+Addon addon(int id, {bool active = true}) => Addon(
       id: id,
       businessId: 7,
       name: 'A$id',
@@ -19,7 +20,6 @@ Addon addon(int id, {bool active = true, int? price = 10}) => Addon(
       isActive: active,
       hasDuration: false,
       hasQuantity: true,
-      currentPrice: price,
     );
 
 void main() {
@@ -58,12 +58,31 @@ void main() {
     });
   });
 
+  group('addonPricesOn', () {
+    AddonPrice price(int amount, DateTime from) =>
+        AddonPrice(id: amount, addonId: 1, price: amount, effectiveFrom: from);
+    final histories = {
+      1: [price(20, DateTime(2026, 6, 1)), price(10, DateTime(2026, 1, 1))],
+      2: <AddonPrice>[],
+    };
+
+    test('takes the price in effect on the session day, not today', () {
+      expect(addonPricesOn(histories, DateTime(2026, 3, 1, 14)), {1: 10});
+      expect(addonPricesOn(histories, DateTime(2026, 6, 1, 9)), {1: 20});
+    });
+
+    test('takes the first price for a session before it', () {
+      expect(addonPricesOn(histories, DateTime(2025, 1, 1)), {1: 10});
+    });
+  });
+
   group('AddonChoice.build', () {
     test('offers active Add-ons, and inactive ones only if already on the '
         'Appointment, where they cannot be newly selected', () {
       final choices = AddonChoice.build(
         [addon(1), addon(2, active: false), addon(3, active: false)],
         [onAppointment(3, 1)],
+        {1: 10, 3: 10},
       );
 
       expect(choices.map((c) => c.addon.id), [1, 3]);
@@ -71,9 +90,9 @@ void main() {
       expect(choices.firstWhere((c) => c.addon.id == 3).canSelectNew, isFalse);
     });
 
-    test('an active Add-on with no current price is shown but cannot be newly '
+    test('an active Add-on with no price is shown but cannot be newly '
         'selected, since there is no price to freeze', () {
-      final choices = AddonChoice.build([addon(1, price: null)], const []);
+      final choices = AddonChoice.build([addon(1)], const [], const {});
 
       expect(choices.single.addon.id, 1);
       expect(choices.single.canSelectNew, isFalse);
