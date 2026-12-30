@@ -187,8 +187,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
       (_isEdit || (_packageId != null && _packagePriceId != null));
 
   /// On an existing Appointment only an owner or admin may correct it.
-  bool get _canEditBookedOn =>
-      widget.existing?.bookedOn != null && ref.read(isBusinessManagerProvider(widget.businessId));
+  bool _canEditBookedOn(bool isManager) => widget.existing?.bookedOn != null && isManager;
 
   Future<void> _submit() async {
     final notifier = ref.read(appointmentFormNotifierProvider.notifier);
@@ -202,7 +201,8 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             clientPhone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
             appointmentDate: _date,
             // Only an owner or admin may send it, and only a change is sent.
-            bookedOn: _canEditBookedOn && _bookedOn != widget.existing!.bookedOn ? _bookedOn : null,
+            bookedOn: _canEditBookedOn(ref.read(isBusinessManagerProvider(widget.businessId))) &&
+                    _bookedOn != widget.existing!.bookedOn ? _bookedOn : null,
             appointmentLocation: _locationCtrl.text.trim().isEmpty ? null : _locationCtrl.text.trim(),
             appointmentDuration: _durationCtrl.text.trim().isEmpty ? null : _durationCtrl.text.trim(),
             appointmentNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
@@ -238,8 +238,8 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     final formState = ref.watch(appointmentFormNotifierProvider);
     final membersState = ref.watch(businessMembersProvider(widget.businessId));
     final pricingState = ref.watch(packagesPricingMapProvider);
-    final showBookedOn = !_isEdit ||
-        (widget.existing!.bookedOn != null && ref.watch(isBusinessManagerProvider(widget.businessId)));
+    final showBookedOn =
+        !_isEdit || _canEditBookedOn(ref.watch(isBusinessManagerProvider(widget.businessId)));
 
     final allPackages = <MapEntry<PackageCategoryLabel, Package>>[
       for (final entry in pricingState.packagesByCategory.entries)

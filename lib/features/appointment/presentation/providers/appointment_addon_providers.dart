@@ -29,7 +29,9 @@ final addonNamesProvider = Provider<Map<int, String>>((ref) {
 final addonPriceHistoriesProvider =
     FutureProvider.autoDispose<Map<int, List<AddonPrice>>>((ref) async {
   final repository = ref.read(addonRepositoryProvider);
-  final ids = [for (final a in ref.watch(addonCatalogProvider).addons) a.id];
+  // Watches the list of Add-ons only, not every change of the catalog state.
+  final addons = ref.watch(addonCatalogProvider.select((s) => s.addons));
+  final ids = [for (final a in addons) a.id];
   final histories = await Future.wait(ids.map(repository.getAddonPriceHistory));
   return {
     for (var i = 0; i < ids.length; i++)

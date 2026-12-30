@@ -28,6 +28,7 @@ class AppointmentAddonsSection extends ConsumerStatefulWidget {
 class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSection> {
   AddonDraft? _draft; // non-null while the editor is open
   bool _saving = false;
+  bool _resolving = false; // one Resolve at a time
 
   Appointment get _a => widget.appointment;
 
@@ -54,6 +55,16 @@ class _AppointmentAddonsSectionState extends ConsumerState<AppointmentAddonsSect
   }
 
   Future<void> _resolve(int unresolvedId) async {
+    if (_resolving) return;
+    _resolving = true;
+    try {
+      await _pickAndResolve(unresolvedId);
+    } finally {
+      _resolving = false;
+    }
+  }
+
+  Future<void> _pickAndResolve(int unresolvedId) async {
     final Map<int, int> prices;
     // Listened to while awaited, so it is not disposed mid-read.
     final subscription = ref.listenManual(addonPriceHistoriesProvider, (_, _) {});
