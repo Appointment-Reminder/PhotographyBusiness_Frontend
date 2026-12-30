@@ -7,6 +7,8 @@ import 'package:photography_business_frontend/features/package/domain/repositori
 import 'package:photography_business_frontend/features/package/domain/usecases/create_package.dart';
 import 'package:photography_business_frontend/features/package/domain/usecases/create_package_category.dart';
 import 'package:photography_business_frontend/features/package/domain/usecases/create_package_price.dart';
+import 'package:photography_business_frontend/features/package/domain/usecases/delete_package_price.dart';
+import 'package:photography_business_frontend/features/package/domain/usecases/update_package_price.dart';
 import 'package:photography_business_frontend/features/package/domain/usecases/delete_package.dart';
 import 'package:photography_business_frontend/features/package/domain/usecases/delete_package_category.dart';
 import 'package:photography_business_frontend/features/package/domain/usecases/get_current_package_price.dart';
@@ -70,6 +72,14 @@ final createPackagePriceProvider = Provider<CreatePackagePrice>((ref) {
   return CreatePackagePrice(repository: ref.read(packageRepositoryProvider));
 });
 
+final updatePackagePriceProvider = Provider<UpdatePackagePrice>((ref) {
+  return UpdatePackagePrice(repository: ref.read(packageRepositoryProvider));
+});
+
+final deletePackagePriceProvider = Provider<DeletePackagePrice>((ref) {
+  return DeletePackagePrice(repository: ref.read(packageRepositoryProvider));
+});
+
 final getPackagePriceHistoryProvider = Provider<GetPackagePriceHistory>((ref) {
   return GetPackagePriceHistory(repository: ref.read(packageRepositoryProvider));
 });
@@ -89,6 +99,8 @@ StateNotifierProvider<PackagesPricingMapNotifier, PackagesPricingMapState>((ref)
     updatePackage: ref.read(updatePackageProvider),
     deletePackage: ref.read(deletePackageProvider),
     createPrice: ref.read(createPackagePriceProvider),
+    updatePrice: ref.read(updatePackagePriceProvider),
+    deletePrice: ref.read(deletePackagePriceProvider),
   );
 });
 

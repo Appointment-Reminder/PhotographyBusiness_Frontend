@@ -158,11 +158,11 @@ On `01 — Design System`, group components in labeled sections (use Figma **Sec
 | Figma component | Flutter target | Used on |
 |---------------|----------------|---------|
 | `Row/PriceHistory` | `features/package/.../price_history_row.dart` | Package detail |
-| `Row/Commission` | `features/business/.../commission_row.dart` | member name + % input |
+| `Row/CommissionHistory` | `features/commission/presentation/widgets/commission_history_row.dart` | start date, amount, Current / Upcoming, edit, delete |
 | `Row/MatrixHeader` | `features/business/.../form_matrix_header.dart` | Forms tab |
 | `Row/MatrixCell` | `features/business/.../form_matrix_cell.dart` | ✓ / — / ⚠ |
 
-**Commission row props:** `memberName`, `percent`, `onChanged`, `effectiveFrom`
+**Commission history row props:** `from`, `amount`, `status`, `onEdit`, `onDelete`
 
 ---
 
@@ -222,7 +222,7 @@ On `01 — Design System`, group components in labeled sections (use Figma **Sec
 
 10. `CopyField`, `JsonFieldMapEditor`  
 11. `FormMatrix` + `FormMatrixCell`  
-12. `CommissionRow` + `PercentField`  
+12. `CommissionHistoryRow` + `PercentField`  
 13. `PriceSummaryCard`, `PriceHistoryRow`, `AddPriceDialog`  
 14. `CategorySelector`, `SegmentedTabs`
 
@@ -290,7 +290,7 @@ lib/features/
 | `Card/Stat` | `StatCard` |
 | `Input/CopyField` | `CopyField` |
 | `Dialog/AddPrice` | `AddPriceDialog` |
-| `Row/Commission` | `CommissionRow` |
+| `Row/CommissionHistory` | `CommissionHistoryRow` |
 
 ---
 

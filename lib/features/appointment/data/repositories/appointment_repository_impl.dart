@@ -43,8 +43,6 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   }) {
     return _execute(() => remoteDatasource.createAppointment(
           memberId: memberId,
@@ -57,8 +55,6 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
           priceAtBooking: priceAtBooking,
           depositAmount: depositAmount,
           remainingAmount: remainingAmount,
-          commissionPercentAtBooking: commissionPercentAtBooking,
-          commissionAmountAtBooking: commissionAmountAtBooking,
         ));
   }
 
@@ -139,6 +135,41 @@ class AppointmentRepositoryImpl implements AppointmentRepository {
           businessId: businessId,
           appointmentId: appointmentId,
           event: event,
+        ));
+  }
+
+  /// One atomic replace of the Appointment's Add-ons. Add-ons with a zero
+  /// quantity are not selected, so they are left out of the request.
+  @override
+  Future<Either<Failure, Appointment>> setAppointmentAddons({
+    required int businessId,
+    required int appointmentId,
+    required Map<int, int> desired,
+  }) {
+    return _execute(() => remoteDatasource.replaceAppointmentAddons(
+          businessId: businessId,
+          appointmentId: appointmentId,
+          addons: {
+            for (final e in desired.entries)
+              if (e.value > 0) e.key: e.value,
+          },
+        ));
+  }
+
+  @override
+  Future<Either<Failure, Appointment>> resolveUnresolvedAddon({
+    required int businessId,
+    required int appointmentId,
+    required int unresolvedId,
+    required int addonId,
+    required int quantity,
+  }) {
+    return _execute(() => remoteDatasource.resolveUnresolvedAddon(
+          businessId: businessId,
+          appointmentId: appointmentId,
+          unresolvedId: unresolvedId,
+          addonId: addonId,
+          quantity: quantity,
         ));
   }
 }

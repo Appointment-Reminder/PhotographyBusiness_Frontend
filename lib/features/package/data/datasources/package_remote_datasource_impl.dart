@@ -126,6 +126,32 @@ class PackageRemoteDatasourceImpl implements PackageRemoteDatasource {
   }
 
   @override
+  Future<PackagePrice> updatePackagePrice({
+    required int priceId,
+    required int totalPrice,
+    required int depositAmount,
+    required int remainingAmount,
+    required DateTime effectiveFrom,
+  }) async {
+    final response = await client.put(
+      '/business/packages/prices/$priceId',
+      data: {
+        'total_price': totalPrice,
+        'deposit_amount': depositAmount,
+        'remaining_amount': remainingAmount,
+        'effective_from': effectiveFrom.toIso8601String(),
+      },
+    );
+
+    return PackagePriceModel.fromJson(response.data);
+  }
+
+  @override
+  Future<void> deletePackagePrice(int priceId) async {
+    await client.delete('/business/packages/prices/$priceId');
+  }
+
+  @override
   Future<List<PackagePrice>> getPackagePriceHistory(int packageId) async {
     final response = await client.get('/business/packages/$packageId/prices');
 

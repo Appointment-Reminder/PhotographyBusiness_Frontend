@@ -21,6 +21,8 @@ abstract class MemberAdminRemoteDatasource {
     required bool commissionIsPercentage,
   });
 
+  Future<void> deleteMemberCommission(int commissionId);
+
   Future<List<MemberCommission>> getBusinessCommissions({
     required int businessId
   });

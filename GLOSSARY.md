@@ -20,7 +20,49 @@
 
 **Package Price**: A price for a Package that applies from an effective date; the current one is used at booking.
 
-**Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date.
+**Member Commission**: The amount or percentage a Business Member earns on a Package, effective from a date. It applies to Appointments booked from that date; an Appointment already booked keeps its commission.
+
+**Add-on**: An optional extra a Business sells on top of an Appointment's Package (e.g. extra hour, drone footage). It can carry a duration and a quantity, and is deactivated rather than deleted.
+
+**Add-on Price**: A price for an Add-on that applies from an effective date; the current one is used when the Add-on is added to an Appointment.
+
+**Add-on Commission**: The amount or percentage a Business Member earns on an Add-on, effective from a date; a Member with none earns a flat 0. It applies to Add-ons attached from that date; an Appointment Add-on keeps its commission.
+
+**Appointment Add-on**: An Add-on attached to an Appointment with a quantity, whose price, duration and commission are frozen at the moment it is added.
+
+**Unresolved Add-on**: A label on an Appointment (from a Jotform submission) that matches no Add-on; it stays flagged until resolved by picking an Add-on.
+
+**Catalog**: The Packages, Package Categories, Package Prices and Add-ons a Business offers, grouped as one area of the app.
+
+**Team**: The Business Members of the Selected Business, as labelled in the app (not the login User), with the Member Commissions and Add-on Commissions each one earns.
+
+**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and commission payable, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
+
+**Timeframe**: The inclusive range of days a Dashboard covers; it opens on the current month.
+
+**My earnings**: The commission the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row.
+
+**Business earnings (Owner take)**: What the Business keeps after paying its Members over the Timeframe; visible to the owner only.
+
+**Commission payable**: The total commission the Business owes all its Members over the Timeframe.
+
+**Income source**: One of the three parts money is received as: Deposit, Shooting session (the balance paid on the Package) or Add-ons.
+
+**Appointments made**: The Appointments that were shot over the Timeframe.
+
+**Appointments booked**: The Appointments booked over the Timeframe, shot or not yet shot.
+
+**Average appointment value**: The average value of an Appointment over the Timeframe, as the backend computes it; the Dashboard shows the amount it gained or lost versus the previous period.
+
+**Commission rate**: A Member's commission as a share of what they shot over the Timeframe, as the backend computes it; not the configured Member Commission.
+
+**Unassigned**: The Dashboard row of Appointments that have no photographer yet; it is shown last in the members table, without a Commission rate.
+
+**Analytics**: Interactive, live, non-financial metrics about a Business's activity, such as Appointments per Appointment Status or load per Business Member. Not built yet.
+
+**Report**: A PDF built from a Business's activity over a period, such as commissions owed per Business Member. Not built yet.
+
+**Selected Business**: The one Business the user is currently working in; every view in the app shows data for it.
 
 **Jotform Credential**: A Business's stored access to its Jotform account.
 

@@ -32,17 +32,40 @@ class _PackagesPricingViewState extends ConsumerState<PackagesPricingView> {
         description: description,
       );
 
-  Future<void> _handleAddPrice(String packageId, DateTime effectiveFrom, String amount) {
+  Future<void> _handleAddPrice(String packageId, DateTime effectiveFrom, String amount, String deposit) {
     final total = int.tryParse(amount) ?? 0;
+    final dep = int.tryParse(deposit) ?? 0;
+    if (dep >= total) return Future.value(); // guarded in the form; never send an invalid deposit
     return ref.read(packagesPricingMapProvider.notifier).addPrice(
       packageId: int.parse(packageId),
       totalPrice: total,
-      depositAmount: 0,
-      remainingAmount: total,
+      depositAmount: dep,
+      remainingAmount: total - dep,
       isPersonal: false,
       effectiveFrom: effectiveFrom,
     );
   }
+
+  Future<String?> _handleEditPrice(
+      String packageId, String priceId, DateTime effectiveFrom, String amount, String deposit) async {
+    final total = int.tryParse(amount) ?? 0;
+    final dep = int.tryParse(deposit) ?? 0;
+    if (dep >= total) return 'Deposit must be less than the package price'; // guarded in the form too
+    return ref.read(packagesPricingMapProvider.notifier).editPrice(
+      packageId: int.parse(packageId),
+      priceId: int.parse(priceId),
+      totalPrice: total,
+      depositAmount: dep,
+      remainingAmount: total - dep,
+      effectiveFrom: effectiveFrom,
+    );
+  }
+
+  Future<String?> _handleDeletePrice(String packageId, String priceId) =>
+      ref.read(packagesPricingMapProvider.notifier).removePrice(
+            packageId: int.parse(packageId),
+            priceId: int.parse(priceId),
+          );
 
   Future<void> _handleEditPackage(
       PackagesPricingMapState s, String packageId, String name, String description, String? jotformAlias) {
@@ -86,6 +109,8 @@ class _PackagesPricingViewState extends ConsumerState<PackagesPricingView> {
               onAddCategory: _handleAddCategory,
               onAddPackage: _handleAddPackage,
               onAddPrice: _handleAddPrice,
+              onEditPrice: _handleEditPrice,
+              onDeletePrice: _handleDeletePrice,
               onEditPackage: (packageId, name, description, jotformAlias) =>
                   _handleEditPackage(s, packageId, name, description, jotformAlias),
               onDeletePackage: _handleDeletePackage,
@@ -113,7 +138,10 @@ class _PackagesPricingViewState extends ConsumerState<PackagesPricingView> {
             prices: [
               for (var i = 0; i < prices.length; i++)
                 PriceEntry(
+                  id: prices[i].id.toString(),
+                  effectiveFrom: prices[i].effectiveFrom,
                   amount: prices[i].totalPrice.toString(),
+                  deposit: prices[i].depositAmount.toString(),
                   currency: 'EUR',
                   from: _fmt(prices[i].effectiveFrom),
                   to: i == prices.length - 1 ? null : _fmt(prices[i + 1].effectiveFrom),

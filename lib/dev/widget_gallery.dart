@@ -25,7 +25,6 @@ import 'package:photography_business_frontend/features/package/presentation/widg
 import 'package:photography_business_frontend/features/package/presentation/widgets/PackageAndPricingWidgets/molecule/column_header.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/PackageAndPricingWidgets/molecule/package_row.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/PackageAndPricingWidgets/molecule/price_history_row.dart';
-import 'package:photography_business_frontend/features/package/presentation/widgets/commission/commission_row.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/member/molecule/member_edit_form.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/member/molecule/member_row.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/team_commission_view.dart';
@@ -345,48 +344,6 @@ final sections = <GallerySection>[
           roleOptions: ['photographer', 'admin', 'owner', 'assistant'],
           onSave: ( role) {},
           onCancel: () {},
-        ),
-      ),
-    ),
-
-    GalleryEntry(
-      'CommissionRow / states',
-          (_) => SizedBox(
-        width: 500,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CommissionRow(
-              packageName: 'Package A',
-              categoryName: 'Tourist',
-              categoryId: 0,
-              value: '10',
-              isPercent: true,
-              onValueChanged: (_) {},
-              onTypeChanged: (_) {},
-              onRemove: () {},
-            ),
-            CommissionRow(
-              packageName: 'Package B',
-              categoryName: 'Wedding',
-              categoryId: 1,
-              value: '150',
-              isPercent: false,
-              onValueChanged: (_) {},
-              onTypeChanged: (_) {},
-              onRemove: () {},
-            ),
-            CommissionRow(
-              packageName: 'Package C',
-              categoryName: 'Business',
-              categoryId: 2,
-              value: '8',
-              isPercent: true,
-              onValueChanged: (_) {},
-              onTypeChanged: (_) {},
-              onRemove: () {},
-            ),
-          ],
         ),
       ),
     ),

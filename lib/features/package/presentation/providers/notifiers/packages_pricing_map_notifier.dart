@@ -11,6 +11,8 @@ import '../../../domain/usecases/create_package.dart';
 import '../../../domain/usecases/create_package_category.dart';
 import '../../../domain/usecases/create_package_price.dart';
 import '../../../domain/usecases/delete_package.dart';
+import '../../../domain/usecases/delete_package_price.dart';
+import '../../../domain/usecases/update_package_price.dart';
 import '../../../domain/usecases/update_package.dart';
 
 class PackagesPricingMapState {
@@ -59,6 +61,8 @@ class PackagesPricingMapNotifier extends StateNotifier<PackagesPricingMapState> 
   final UpdatePackage updatePackage;
   final DeletePackage deletePackage;
   final CreatePackagePrice createPrice;
+  final UpdatePackagePrice updatePrice;
+  final DeletePackagePrice deletePrice;
 
   int? _businessId;
 
@@ -71,6 +75,8 @@ class PackagesPricingMapNotifier extends StateNotifier<PackagesPricingMapState> 
     required this.updatePackage,
     required this.deletePackage,
     required this.createPrice,
+    required this.updatePrice,
+    required this.deletePrice,
   }) : super(const PackagesPricingMapState());
 
   Future<void> loadForBusiness(int businessId) async {
@@ -168,6 +174,39 @@ class PackagesPricingMapNotifier extends StateNotifier<PackagesPricingMapState> 
     ));
     await loadPriceHistory(packageId);
     state = state.copyWith(isSubmitting: false);
+  }
+
+  /// Corrects a price in place. Returns the backend's error message (e.g. an
+  /// appointment is booked on it, or another version has that date), or null
+  /// on success. Errors are returned, not put in [state.error], so the page
+  /// is not replaced by an error screen.
+  Future<String?> editPrice({
+    required int packageId,
+    required int priceId,
+    required int totalPrice,
+    required int depositAmount,
+    required int remainingAmount,
+    required DateTime effectiveFrom,
+  }) async {
+    state = state.copyWith(isSubmitting: true, error: null);
+    final result = await updatePrice(UpdatePackagePriceParams(
+      priceId: priceId, totalPrice: totalPrice, depositAmount: depositAmount,
+      remainingAmount: remainingAmount, effectiveFrom: effectiveFrom,
+    ));
+    final message = result.fold((f) => f.message, (_) => null);
+    if (message == null) await loadPriceHistory(packageId);
+    state = state.copyWith(isSubmitting: false);
+    return message;
+  }
+
+  /// Deletes a price. Same return contract as [editPrice].
+  Future<String?> removePrice({required int packageId, required int priceId}) async {
+    state = state.copyWith(isSubmitting: true, error: null);
+    final result = await deletePrice(DeletePackagePriceParams(priceId: priceId));
+    final message = result.fold((f) => f.message, (_) => null);
+    if (message == null) await loadPriceHistory(packageId);
+    state = state.copyWith(isSubmitting: false);
+    return message;
   }
 
   void clear() => state = const PackagesPricingMapState();

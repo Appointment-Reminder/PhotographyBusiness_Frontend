@@ -9,6 +9,9 @@ class PriceHistoryRow extends StatelessWidget {
   final String from;
   final String? to;       // null = present
   final String amount;
+  final String deposit;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   final String currency;
   final bool isCurrent;
 
@@ -17,6 +20,9 @@ class PriceHistoryRow extends StatelessWidget {
     required this.from,
     required this.to,
     required this.amount,
+    this.deposit = '0',
+    this.onEdit,
+    this.onDelete,
     required this.currency,
     required this.isCurrent,
   });
@@ -68,6 +74,10 @@ class PriceHistoryRow extends StatelessWidget {
           // Amount
           Row(
             children: [
+              if (deposit != '0') ...[
+                Text('deposit $deposit', style: AppTextStyles.monoMuted12),
+                const SizedBox(width: 12),
+              ],
               Text(
                 amount,
                 style: AppTextStyles.mono12.copyWith(
@@ -82,6 +92,20 @@ class PriceHistoryRow extends StatelessWidget {
                 currency,
                 style: AppTextStyles.monoMuted12,
               ),
+              if (onEdit != null) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: onEdit,
+                  child: const Icon(Icons.edit_outlined, size: 14, color: AppColors.mutedText),
+                ),
+              ],
+              if (onDelete != null) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: onDelete,
+                  child: const Icon(Icons.delete_outline, size: 14, color: AppColors.mutedText),
+                ),
+              ],
             ],
           ),
         ],

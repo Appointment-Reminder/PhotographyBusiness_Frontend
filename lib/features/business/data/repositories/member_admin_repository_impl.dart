@@ -77,6 +77,10 @@ class MemberAdminRepositoryImpl implements MemberAdminRepository {
   }
 
   @override
+  Future<Either<Failure, void>> deleteMemberCommission(int commissionId) =>
+      _execute(() => remoteDatasource.deleteMemberCommission(commissionId));
+
+  @override
   Future<Either<Failure, BusinessMemberForm>> createMemberForm({
     required int businessMemberId,
     required int categoryId,

@@ -118,6 +118,28 @@ class PackageRepositoryImpl implements PackageRepository {
   }
 
   @override
+  Future<Either<Failure, PackagePrice>> updatePackagePrice({
+    required int priceId,
+    required int totalPrice,
+    required int depositAmount,
+    required int remainingAmount,
+    required DateTime effectiveFrom,
+  }) {
+    return _execute(() => remoteDatasource.updatePackagePrice(
+          priceId: priceId,
+          totalPrice: totalPrice,
+          depositAmount: depositAmount,
+          remainingAmount: remainingAmount,
+          effectiveFrom: effectiveFrom,
+        ));
+  }
+
+  @override
+  Future<Either<Failure, void>> deletePackagePrice(int priceId) {
+    return _execute(() => remoteDatasource.deletePackagePrice(priceId));
+  }
+
+  @override
   Future<Either<Failure, List<PackagePrice>>> getPackagePriceHistory(int packageId) {
     return _execute(() => remoteDatasource.getPackagePriceHistory(packageId));
   }

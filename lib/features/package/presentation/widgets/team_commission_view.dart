@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photography_business_frontend/core/presentation/theme/app_text_styles.dart';
+import 'package:photography_business_frontend/features/commission/presentation/commission_providers.dart';
+import 'package:photography_business_frontend/features/commission/presentation/widgets/commission_columns.dart';
+import 'package:photography_business_frontend/features/appointment/presentation/providers/appointment_addon_providers.dart';
 import 'package:photography_business_frontend/features/business/domain/entities/business_member.dart';
-import 'package:photography_business_frontend/features/business/presentation/providers/commission_providers.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
-import 'package:photography_business_frontend/features/business/presentation/providers/notifiers/member/commission/member_commission_map_notifier.dart';
-import 'package:photography_business_frontend/features/package/presentation/widgets/commission/member_commission_card.dart';
 import 'package:photography_business_frontend/features/package/presentation/widgets/member/member_list_card.dart';
 
 class TeamCommissionsView extends ConsumerStatefulWidget {
@@ -20,6 +20,10 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
   String? _selectedId;
   String? _editingId;
 
+  /// Packages | Add-ons side of the member panel. Held here, not per Member,
+  /// so it survives selecting another Member.
+  bool _showAddons = false;
+
   static const _inviteRoles = ['photographer', 'assistant', 'admin'];
 
   Future<void> _handleSaveRole(String memberId, String role) async {
@@ -28,14 +32,6 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
     await ref.read(businessMemberFormNotifierProvider.notifier)
         .updateRole(widget.businessId, member.id, role, member.isActive);
     setState(() => _editingId = null);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    // businessMembersProvider auto-loads itself on first watch/read below.
-    Future.microtask(() =>
-        ref.read(memberCommissionMapProvider.notifier).loadForBusiness(widget.businessId));
   }
 
   List<MemberData> _toMemberData(List<BusinessMember> members) {
@@ -47,25 +43,16 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
     )).toList();
   }
 
-  List<CommissionData> _commissionsFor(MemberCommissionMapState s, int memberId) {
-    final byPkg = s.commissions[memberId] ?? {};
-    return s.packages.map((pkg) {
-      final c = byPkg[pkg.id];
-      return CommissionData(
-        packageId: pkg.id.toString(),
-        packageName: pkg.name,
-        categoryName: '',
-        categoryId: pkg.categoryId,
-        value: c?.commissionAmount.toString() ?? '0',
-        isPercent: c?.commissionIsPercentage ?? false,
+  Widget _sideSwitch() => SegmentedButton<bool>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: const [
+          ButtonSegment(value: false, label: Text('Packages')),
+          ButtonSegment(value: true, label: Text('Add-ons')),
+        ],
+        selected: {_showAddons},
+        onSelectionChanged: (v) => setState(() => _showAddons = v.first),
       );
-    }).toList();
-  }
-
-  String _categoryName(MemberCommissionMapState s, int categoryId) {
-    final match = s.categories.where((c) => c.id == categoryId).firstOrNull;
-    return match?.name ?? 'Unknown';
-  }
 
   Future<void> _handleInvite(String email, String role) =>
       ref.read(businessMemberFormNotifierProvider.notifier).invite(widget.businessId, email, role);
@@ -73,13 +60,11 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
   @override
   Widget build(BuildContext context) {
     final memberState = ref.watch(businessMembersProvider(widget.businessId));
-    final commissionState = ref.watch(memberCommissionMapProvider);
 
-    final isLoading = (memberState.isLoading && memberState.members.isEmpty) ||
-        (commissionState.isLoading && commissionState.packages.isEmpty);
-    if (isLoading) return const Center(child: CircularProgressIndicator());
-
-    final error = memberState.error ?? commissionState.error;
+    if (memberState.isLoading && memberState.members.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final error = memberState.error;
     if (error != null) return Center(child: Text(error));
 
     final members = _toMemberData(memberState.members);
@@ -94,7 +79,7 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
           Text('Team & Commissions', style: AppTextStyles.heading24),
           const SizedBox(height: 32),
           Expanded(
-            child: members.isEmpty ? _buildEmpty() : _buildContent(members, commissionState),
+            child: members.isEmpty ? _buildEmpty() : _buildContent(members),
           ),
         ],
       ),
@@ -119,15 +104,11 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
     );
   }
 
-  Widget _buildContent(List<MemberData> members, MemberCommissionMapState s) {
+  Widget _buildContent(List<MemberData> members) {
     if (_selectedId == null || !members.any((m) => m.id == _selectedId)) {
       _selectedId = members.first.id;
     }
     final selected = members.firstWhere((m) => m.id == _selectedId);
-    final commissions = _commissionsFor(s, int.parse(_selectedId!))
-        .map((c) => c.copyWithCategoryName(_categoryName(s, c.categoryId)))
-        .toList();
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -135,9 +116,7 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
           members: members,
           selectedId: _selectedId!,
           editingId: _editingId,
-          onSelect: (id) => setState(() {
-            _selectedId = id;
-          }),
+          onSelect: (id) => setState(() => _selectedId = id),
           onEditTap: (id) => setState(() {
             _editingId = id;
           }),
@@ -148,34 +127,18 @@ class _TeamCommissionsViewState extends ConsumerState<TeamCommissionsView> {
         ),
         const SizedBox(width: 20),
         Expanded(
-          child: MemberCommissionsCard(
-            memberName: selected.name,
-            memberRole: selected.role,
-            memberEmail: selected.email,
-            commissions: commissions,
-            onValueChanged: (packageId, value) {
-              final pkgId = int.parse(packageId);
-              final memberId = int.parse(_selectedId!);
-              final current = s.commissions[memberId]?[pkgId];
-              ref.read(memberCommissionMapProvider.notifier).upsertCommission(
-                memberId: memberId,
-                packageId: pkgId,
-                commissionAmount: int.tryParse(value) ?? 0,
-                commissionIsPercentage: current?.commissionIsPercentage ?? false,
-              );
-            },
-            onTypeChanged: (packageId, isPercent) {
-              final pkgId = int.parse(packageId);
-              final memberId = int.parse(_selectedId!);
-              final current = s.commissions[memberId]?[pkgId];
-              ref.read(memberCommissionMapProvider.notifier).upsertCommission(
-                memberId: memberId,
-                packageId: pkgId,
-                commissionAmount: current?.commissionAmount ?? 0,
-                commissionIsPercentage: isPercent,
-              );
-            },
-            onRemove: (packageId) {},
+          child: SizedBox(
+            height: 480,
+            child: CommissionColumns(
+              provider: _showAddons
+                  ? addonCommissionBoardProvider(widget.businessId)
+                  : packageCommissionBoardProvider(widget.businessId),
+              memberId: int.parse(selected.id),
+              itemLabel: _showAddons ? 'Add-on' : 'Package',
+              noneLabel: _showAddons ? '0 EUR' : 'none',
+              header: _sideSwitch(),
+              canManage: ref.watch(isBusinessManagerProvider(widget.businessId)),
+            ),
           ),
         ),
       ],

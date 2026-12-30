@@ -21,8 +21,6 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   }) async {
     final response = await client.post(
       '/appointments/',
@@ -37,8 +35,9 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
         'price_at_booking': priceAtBooking,
         'deposit_amount': depositAmount,
         'remaining_amount': remainingAmount,
-        'commission_percent_at_booking': commissionPercentAtBooking,
-        'commission_amount_at_booking': commissionAmountAtBooking,
+        // The server calculates the commission; the keys are still required.
+        'commission_percent_at_booking': null,
+        'commission_amount_at_booking': null,
       },
     );
     return AppointmentModel.fromJson(response.data);
@@ -129,6 +128,39 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
   }) async {
     final response = await client.post(
       '/appointments/business/$businessId/appointments/$appointmentId/${event.wireName}',
+    );
+    return AppointmentModel.fromJson(response.data);
+  }
+
+  String _appointmentPath(int businessId, int appointmentId) =>
+      '/appointments/business/$businessId/appointments/$appointmentId';
+
+  @override
+  Future<Appointment> replaceAppointmentAddons({
+    required int businessId,
+    required int appointmentId,
+    required Map<int, int> addons,
+  }) async {
+    final response = await client.put(
+      '${_appointmentPath(businessId, appointmentId)}/addons',
+      data: [
+        for (final e in addons.entries) {'addon_id': e.key, 'quantity': e.value},
+      ],
+    );
+    return AppointmentModel.fromJson(response.data);
+  }
+
+  @override
+  Future<Appointment> resolveUnresolvedAddon({
+    required int businessId,
+    required int appointmentId,
+    required int unresolvedId,
+    required int addonId,
+    required int quantity,
+  }) async {
+    final response = await client.post(
+      '${_appointmentPath(businessId, appointmentId)}/unresolved-addons/$unresolvedId/resolve',
+      data: {'addon_id': addonId, 'quantity': quantity},
     );
     return AppointmentModel.fromJson(response.data);
   }

@@ -13,8 +13,6 @@ abstract class AppointmentRemoteDatasource {
     required double priceAtBooking,
     required double depositAmount,
     required double remainingAmount,
-    required double commissionPercentAtBooking,
-    required double commissionAmountAtBooking,
   });
 
   Future<List<Appointment>> getMyAppointments({String? status});
@@ -47,6 +45,22 @@ abstract class AppointmentRemoteDatasource {
   });
 
   Future<void> deleteAppointment(int appointmentId);
+
+  /// Replaces the Appointment's whole set of Add-ons (Add-on id to quantity),
+  /// all or nothing.
+  Future<Appointment> replaceAppointmentAddons({
+    required int businessId,
+    required int appointmentId,
+    required Map<int, int> addons,
+  });
+
+  Future<Appointment> resolveUnresolvedAddon({
+    required int businessId,
+    required int appointmentId,
+    required int unresolvedId,
+    required int addonId,
+    required int quantity,
+  });
 
   /// Fires an Appointment Event; returns the Appointment with its new status.
   Future<Appointment> fireAppointmentEvent({

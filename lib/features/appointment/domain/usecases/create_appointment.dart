@@ -25,8 +25,6 @@ class CreateAppointmentUser extends Usecase<Appointment, CreateAppointmentParams
       priceAtBooking: params.priceAtBooking,
       depositAmount: params.depositAmount,
       remainingAmount: params.remainingAmount,
-      commissionPercentAtBooking: params.commissionPercentAtBooking,
-      commissionAmountAtBooking: params.commissionAmountAtBooking,
     );
   }
 }
