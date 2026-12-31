@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -43,7 +44,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
   late final _emailCtrl = TextEditingController(text: widget.existing?.clientEmail ?? '');
   late final _phoneCtrl = TextEditingController(text: widget.existing?.clientPhone ?? '');
   late final _locationCtrl = TextEditingController(text: widget.existing?.appointmentLocation ?? '');
-  late final _durationCtrl = TextEditingController(text: widget.existing?.appointmentDuration.toString() ?? '');
+  late final _durationCtrl = TextEditingController(text: widget.existing?.appointmentDuration?.toString() ?? '');
   late final _noteCtrl = TextEditingController(text: widget.existing?.appointmentNote ?? '');
   late final _personsCtrl =
       TextEditingController(text: widget.existing?.numberOfPersons?.toString() ?? '');
@@ -143,6 +144,14 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     }
   }
 
+  /// Why the picked Package has no price, or null while it is still loading.
+  String? _priceProblem(PackagesPricingMapState pricingState) {
+    final error = pricingState.priceErrors[_packageId];
+    if (error != null) return 'Could not load this package\'s prices: $error';
+    if (!pricingState.pricesByPackage.containsKey(_packageId)) return null;
+    return 'This package has no price set yet — add one under Packages & Pricing first.';
+  }
+
   /// Fills the price fields from the package.
   void _onPackageChanged(int? packageId, PackagesPricingMapState pricingState) {
     setState(() {
@@ -198,7 +207,13 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             appointmentNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
             numberOfPersons: int.tryParse(_personsCtrl.text.trim()),
           ));
-    if (ok && mounted) Navigator.of(context).pop(true);
+    if (!ok || !mounted) return;
+    // The sheet closes, so a partly saved creation is reported outside it.
+    final error = ref.read(appointmentFormNotifierProvider).error;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    }
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -206,6 +221,12 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
     final formState = ref.watch(appointmentFormNotifierProvider);
     final membersState = ref.watch(businessMembersProvider(widget.businessId));
     final pricingState = ref.watch(packagesPricingMapProvider);
+    // The prices can arrive after the Package was picked.
+    ref.listen(packagesPricingMapProvider, (previous, next) {
+      if (!_isEdit && previous?.pricesByPackage[_packageId] != next.pricesByPackage[_packageId]) {
+        setState(() => _prefillAmounts(next));
+      }
+    });
     final showBookedOn =
         !_isEdit || _canEditBookedOn(ref.watch(isBusinessManagerProvider(widget.businessId)));
 
@@ -260,10 +281,7 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Client email (optional)',
-                helperText: 'Saved via a follow-up PATCH — see README',
-              ),
+              decoration: const InputDecoration(labelText: 'Client email (optional)'),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -307,11 +325,11 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
                 onChanged: (id) => _onPackageChanged(id, pricingState),
               ),
               if (_packageId != null && _packagePriceId == null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: Text('This package has no price set yet — add one under Packages & Pricing first.',
-                      style: TextStyle(color: Colors.red, fontSize: 12)),
-                ),
+                if (_priceProblem(pricingState) case final problem?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(problem, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  ),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
@@ -373,7 +391,9 @@ class _AppointmentFormSheetState extends ConsumerState<AppointmentFormSheet> {
               Expanded(
                 child: TextField(
                   controller: _durationCtrl,
-                  decoration: const InputDecoration(labelText: 'Duration (optional, e.g. "2h")'),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(labelText: 'Duration in minutes (optional)'),
                 ),
               ),
               const SizedBox(width: 12),

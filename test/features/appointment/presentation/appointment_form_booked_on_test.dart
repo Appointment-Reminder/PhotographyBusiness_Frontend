@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,7 @@ import 'package:photography_business_frontend/features/appointment/presentation/
 import 'package:photography_business_frontend/features/business/domain/entities/business_member.dart';
 import 'package:photography_business_frontend/features/business/domain/repositories/business_member_repository.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
+import 'package:photography_business_frontend/features/package/data/models/package_price_model.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package_category.dart';
 import 'package:photography_business_frontend/features/package/domain/entities/package_price.dart';
@@ -22,11 +25,16 @@ import 'package:photography_business_frontend/features/package/presentation/prov
 class _Appointments implements AppointmentRepository {
   DateTime? patchedBookedOn;
   int patches = 0;
+  Map<Symbol, dynamic> patch = {};
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #createAppointment) {
+      return Future<Either<Failure, Appointment>>.value(Right(_existing));
+    }
     if (invocation.memberName == #updateAppointment) {
       patches++;
+      patch = invocation.namedArguments;
       patchedBookedOn = invocation.namedArguments[#bookedOn] as DateTime?;
       return Future<Either<Failure, Appointment>>.value(Right(_existing));
     }
@@ -42,7 +50,7 @@ class _Members implements BusinessMemberRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-PackagePrice _price(int id, int packageId, int total, DateTime from) => PackagePrice(
+PackagePriceModel _price(int id, int packageId, int total, DateTime from) => PackagePriceModel(
       id: id,
       packageId: packageId,
       totalPrice: total,
@@ -56,6 +64,12 @@ Package _package(int id) => Package(
     id: id, businessId: 7, categoryId: 1, name: 'P$id', description: '', isActive: true);
 
 class _Packages implements PackageRepository {
+  /// Price requests are answered once this completes.
+  Future<void>? hold;
+
+  /// Makes the price requests fail with this message.
+  String? failure;
+
   @override
   getPackageCategoriesForBusiness(int businessId) async =>
       const Right<Failure, List<PackageCategory>>([]);
@@ -65,12 +79,16 @@ class _Packages implements PackageRepository {
       Right<Failure, List<Package>>([_package(1), _package(2)]);
 
   @override
-  getPackagePriceHistory(int packageId) async => Right<Failure, List<PackagePrice>>([
-        _price(packageId * 10 + 1, packageId, packageId * 100, DateTime(2020, 1, 1)),
-        // In effect from the 1st of this month.
-        _price(packageId * 10 + 2, packageId, packageId * 100 + 50,
-            DateTime(parisToday(DateTime.now()).year, parisToday(DateTime.now()).month, 1)),
-      ]);
+  getPackagePriceHistory(int packageId) async {
+    await hold;
+    if (failure != null) return Left<Failure, List<PackagePrice>>(ServerFailure(failure!));
+    return Right<Failure, List<PackagePriceModel>>([
+      _price(packageId * 10 + 1, packageId, packageId * 100, DateTime(2020, 1, 1)),
+      // In effect from the 1st of this month.
+      _price(packageId * 10 + 2, packageId, packageId * 100 + 50,
+          DateTime(parisToday(DateTime.now()).year, parisToday(DateTime.now()).month, 1)),
+    ]);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -92,6 +110,9 @@ final _existing = Appointment(
 
 void main() {
   late _Appointments appointments;
+  late _Packages packages;
+
+  setUp(() => packages = _Packages());
 
   Future<void> open(WidgetTester tester, {Appointment? existing, bool manager = true}) async {
     appointments = _Appointments();
@@ -101,7 +122,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         appointmentRepositoryProvider.overrideWithValue(appointments),
-        packageRepositoryProvider.overrideWithValue(_Packages()),
+        packageRepositoryProvider.overrideWithValue(packages),
         businessMemberRepositoryProvider.overrideWithValue(_Members()),
         isBusinessManagerProvider.overrideWith((ref, id) => manager),
       ],
@@ -149,6 +170,45 @@ void main() {
     expect(text(tester, 'Price at booking'), '200');
     expect(text(tester, 'Deposit'), '20');
     expect(text(tester, 'Remaining'), '180');
+  });
+
+  testWidgets('prices that arrive after the Package is picked still fill in', (tester) async {
+    final answer = Completer<void>();
+    packages.hold = answer.future;
+    await open(tester);
+    await pickPackage(tester, 'P1');
+    expect(find.textContaining('has no price'), findsNothing);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(text(tester, 'Price at booking'), '150');
+  });
+
+  testWidgets('a failed price request shows its error, not "no price"', (tester) async {
+    packages.failure = 'Server said no';
+    await open(tester);
+    await pickPackage(tester, 'P1');
+    expect(find.textContaining('Server said no'), findsOneWidget);
+    expect(find.textContaining('has no price'), findsNothing);
+  });
+
+  testWidgets('creating saves location, duration, persons and notes too', (tester) async {
+    await open(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Client first name'), 'Ann');
+    await tester.enterText(find.widgetWithText(TextField, 'Client last name'), 'Lee');
+    await pickPackage(tester, 'P1');
+    await tester.enterText(find.widgetWithText(TextField, 'Location (optional)'), 'Lille');
+    await tester.enterText(find.widgetWithText(TextField, 'Duration in minutes (optional)'), '90');
+    await tester.enterText(find.widgetWithText(TextField, 'Persons (optional)'), '3');
+    await tester.enterText(find.widgetWithText(TextField, 'Notes (optional)'), 'Dog too');
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+
+    expect(appointments.patches, 1);
+    expect(appointments.patch[#appointmentLocation], 'Lille');
+    expect(appointments.patch[#appointmentDuration], '90');
+    expect(appointments.patch[#numberOfPersons], 3);
+    expect(appointments.patch[#appointmentNote], 'Dog too');
   });
 
   testWidgets('amounts the user typed stay', (tester) async {

@@ -56,6 +56,12 @@ void main() {
         remainingAmount: 70,
       );
 
+  test('create sends the client phone and email, null when not given', () async {
+    await create();
+    expect(adapter.bodies.single, containsPair('client_phone', null));
+    expect(adapter.bodies.single, containsPair('client_email', null));
+  });
+
   test('booked_on is sent as the date alone', () async {
     await create(bookedOn: DateTime(2026, 11, 12));
     expect(adapter.bodies.single['booked_on'], '2026-11-12');

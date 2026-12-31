@@ -19,6 +19,7 @@ class PackagesPricingMapState {
   final List<PackageCategory> categories;
   final Map<int, List<Package>> packagesByCategory; // categoryId -> packages
   final Map<int, List<PackagePrice>> pricesByPackage; // packageId -> price history
+  final Map<int, String> priceErrors; // packageId -> why its history did not load
   final bool isLoading;
   final bool isSubmitting;
   final String? error;
@@ -27,6 +28,7 @@ class PackagesPricingMapState {
     this.categories = const [],
     this.packagesByCategory = const {},
     this.pricesByPackage = const {},
+    this.priceErrors = const {},
     this.isLoading = false,
     this.isSubmitting = false,
     this.error,
@@ -36,6 +38,7 @@ class PackagesPricingMapState {
     List<PackageCategory>? categories,
     Map<int, List<Package>>? packagesByCategory,
     Map<int, List<PackagePrice>>? pricesByPackage,
+    Map<int, String>? priceErrors,
     bool? isLoading,
     bool? isSubmitting,
     String? error,
@@ -44,6 +47,7 @@ class PackagesPricingMapState {
       categories: categories ?? this.categories,
       packagesByCategory: packagesByCategory ?? this.packagesByCategory,
       pricesByPackage: pricesByPackage ?? this.pricesByPackage,
+      priceErrors: priceErrors ?? this.priceErrors,
       isLoading: isLoading ?? this.isLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       error: error,
@@ -217,12 +221,14 @@ class PackagesPricingMapNotifier extends StateNotifier<PackagesPricingMapState> 
     );
 
     result.fold(
-          (_) {}, // leave stale/empty on failure, don't blow up the whole tree
-          (prices) {
-        state = state.copyWith(
-          pricesByPackage: {...state.pricesByPackage, packageId: prices},
-        );
-      },
+      // Keep any stale prices on failure, don't blow up the whole tree.
+      (failure) => state = state.copyWith(
+        priceErrors: {...state.priceErrors, packageId: failure.message},
+      ),
+      (prices) => state = state.copyWith(
+        pricesByPackage: {...state.pricesByPackage, packageId: prices},
+        priceErrors: {...state.priceErrors}..remove(packageId),
+      ),
     );
   }
 }

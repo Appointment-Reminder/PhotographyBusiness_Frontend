@@ -18,6 +18,8 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
     required int packagePriceId,
     required String clientFirstName,
     required String clientLastName,
+    String? clientEmail,
+    String? clientPhone,
     required DateTime appointmentDate,
     DateTime? bookedOn,
     required double priceAtBooking,
@@ -33,6 +35,9 @@ class AppointmentRemoteDatasourceImpl implements AppointmentRemoteDatasource {
         'package_price_id': packagePriceId,
         'client_first_name': clientFirstName,
         'client_last_name': clientLastName,
+        // Required keys; null when the client gave none.
+        'client_email': clientEmail,
+        'client_phone': clientPhone,
         'appointment_date': appointmentDate.toIso8601String(),
         if (bookedOn != null) 'booked_on': isoDay(bookedOn),
         'price_at_booking': priceAtBooking,
