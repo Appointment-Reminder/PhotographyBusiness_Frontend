@@ -58,24 +58,11 @@ class ChangeBadge extends StatelessWidget {
   }
 }
 
-class DashboardPanel extends StatelessWidget {
-  final String title;
-  final Widget child;
-  const DashboardPanel({super.key, required this.title, required this.child});
+/// The square that says who an amount goes to.
+class ColorSquare extends StatelessWidget {
+  final Color color;
+  const ColorSquare(this.color, {super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: dashboardBoxDecoration,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: AppTextStyles.heading16),
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
-      );
+  Widget build(BuildContext context) => Container(width: 10, height: 10, color: color);
 }
-

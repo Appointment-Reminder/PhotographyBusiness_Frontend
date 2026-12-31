@@ -20,7 +20,7 @@ class _Amount extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [
         Expanded(child: Text(label, style: style)),
-        Container(width: 10, height: 10, color: color),
+        ColorSquare(color),
         const SizedBox(width: 8),
         SizedBox(width: 80, child: Text(formatAmount(amount), textAlign: TextAlign.right, style: style)),
       ]),
@@ -41,7 +41,7 @@ class TeamSummaryCard extends StatelessWidget {
           children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (color != null) ...[
-                Container(width: 10, height: 10, color: color),
+                ColorSquare(color),
                 const SizedBox(width: 8),
               ],
               Text(label, style: AppTextStyles.muted14),
@@ -78,7 +78,7 @@ class IncomeLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget item(Color color, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 10, height: 10, color: color),
+          ColorSquare(color),
           const SizedBox(width: 6),
           Text(label, style: AppTextStyles.muted12),
         ]);

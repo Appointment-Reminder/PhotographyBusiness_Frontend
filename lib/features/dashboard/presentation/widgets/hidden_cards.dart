@@ -305,3 +305,24 @@ class MembersTable extends StatelessWidget {
     );
   }
 }
+
+class DashboardPanel extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const DashboardPanel({super.key, required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: dashboardBoxDecoration,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: AppTextStyles.heading16),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
+      );
+}
