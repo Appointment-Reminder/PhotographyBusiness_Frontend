@@ -17,6 +17,9 @@ class BusinessFigures extends Equatable {
   final int unresolvedAddons;
   final int commissionsAboveBalance;
 
+  /// What the photographers earn out of [totalIncome].
+  final double photographerShare;
+
   const BusinessFigures({
     required this.totalIncome,
     this.depositIncome = 0,
@@ -30,6 +33,7 @@ class BusinessFigures extends Equatable {
     this.averageAppointmentValue = 0,
     required this.unresolvedAddons,
     required this.commissionsAboveBalance,
+    this.photographerShare = 0,
   });
 
   @override
@@ -46,6 +50,7 @@ class BusinessFigures extends Equatable {
         averageAppointmentValue,
         unresolvedAddons,
         commissionsAboveBalance,
+        photographerShare,
       ];
 }
 
@@ -54,6 +59,7 @@ class MemberRow extends Equatable {
   final int? memberId;
   final String name;
   final double income;
+  final double depositIncome;
   final double shootingIncome;
   final double addonsIncome;
   final double bookedRevenue;
@@ -72,6 +78,7 @@ class MemberRow extends Equatable {
     this.memberId,
     required this.name,
     required this.income,
+    this.depositIncome = 0,
     this.shootingIncome = 0,
     this.addonsIncome = 0,
     required this.bookedRevenue,
@@ -92,6 +99,7 @@ class MemberRow extends Equatable {
         memberId,
         name,
         income,
+        depositIncome,
         shootingIncome,
         addonsIncome,
         bookedRevenue,

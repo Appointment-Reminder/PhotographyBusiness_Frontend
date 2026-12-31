@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import '../../../../business/domain/entities/business_member.dart';
+import '../../../../business/domain/entities/business_role.dart';
 import '../../../domain/entities/overview.dart';
 
 enum ChangeTone { good, bad, neutral }
@@ -119,10 +121,84 @@ class MemberResult extends Equatable {
       [name, initials, income, appointmentsMade, commissionEarned, commissionRate, isUnassigned];
 }
 
+/// The whole Business's Total income, split between the Business and its photographers.
+class TeamSummary extends Equatable {
+  final Kpi totalIncome;
+  final double business;
+  final double photographers;
+
+  const TeamSummary({required this.totalIncome, required this.business, required this.photographers});
+
+  @override
+  List<Object?> get props => [totalIncome, business, photographers];
+}
+
+/// What one Member brought to the Business over the Timeframe.
+class MemberCard extends Equatable {
+  final String name;
+  final String initials;
+  final bool isOwner;
+  final bool isUnassigned;
+  final int done;
+  final int booked;
+
+  /// Deposits all stay with the Business.
+  final double deposit;
+  final double appointmentBusiness;
+  final double appointmentPhotographer;
+  final double addonsBusiness;
+  final double addonsPhotographer;
+
+  /// False for a photographer, who sees only what they earn.
+  final bool showsBusiness;
+
+  const MemberCard({
+    required this.name,
+    required this.initials,
+    required this.isOwner,
+    required this.isUnassigned,
+    required this.done,
+    required this.booked,
+    required this.deposit,
+    required this.appointmentBusiness,
+    required this.appointmentPhotographer,
+    required this.addonsBusiness,
+    required this.addonsPhotographer,
+    required this.showsBusiness,
+  });
+
+  double get totalBusiness => deposit + appointmentBusiness + addonsBusiness;
+  double get totalPhotographer => appointmentPhotographer + addonsPhotographer;
+
+  /// The owner pays themselves no commission, and nobody shoots the unassigned ones.
+  bool get showsPhotographer => !isOwner && !isUnassigned;
+
+  bool get hasActivity => done != 0 || booked != 0 || totalBusiness != 0 || totalPhotographer != 0;
+
+  @override
+  List<Object?> get props => [
+        name,
+        initials,
+        isOwner,
+        isUnassigned,
+        done,
+        booked,
+        deposit,
+        appointmentBusiness,
+        appointmentPhotographer,
+        addonsBusiness,
+        addonsPhotographer,
+        showsBusiness,
+      ];
+}
+
 /// What the Dashboard page renders, with no further logic. Whatever the
-/// backend returned null or empty is simply absent here; nothing depends on
-/// the Business Role.
+/// backend returned null or empty is simply absent here.
 class DashboardViewState extends Equatable {
+  /// Null without business figures (a photographer).
+  final TeamSummary? summary;
+  final List<MemberCard> memberCards;
+
   final SplitKpi? myEarnings;
   final OwnerEarnings? ownerEarnings;
   final SplitKpi? totalIncome;
@@ -144,6 +220,8 @@ class DashboardViewState extends Equatable {
   final bool isEmpty;
 
   const DashboardViewState({
+    this.summary,
+    this.memberCards = const [],
     this.myEarnings,
     this.ownerEarnings,
     this.totalIncome,
@@ -160,7 +238,7 @@ class DashboardViewState extends Equatable {
     required this.isEmpty,
   });
 
-  factory DashboardViewState.fromOverview(Overview o) {
+  factory DashboardViewState.fromOverview(Overview o, {List<BusinessMember> team = const []}) {
     final b = o.business;
     final c = o.comparison;
     final me = _myRow(o, b);
@@ -212,7 +290,19 @@ class DashboardViewState extends Equatable {
     final noActivity = values.every((v) => v == 0) &&
         chart.every((p) => p.depositIncome == 0 && p.balanceIncome == 0);
 
+    final summary = b == null
+        ? null
+        : TeamSummary(
+            totalIncome: _kpi('Total income', b.totalIncome, c, c?.totalIncomeChange, goodWhenUp: true),
+            business: b.totalIncome - b.photographerShare,
+            photographers: b.photographerShare,
+          );
+
     return DashboardViewState(
+      summary: summary,
+      memberCards: b == null
+          ? [if (me != null) _card(me, showsBusiness: false)]
+          : _memberCards(o.members, team),
       myEarnings: myEarnings,
       ownerEarnings: ownerEarnings,
       totalIncome: b == null
@@ -231,6 +321,41 @@ class DashboardViewState extends Equatable {
       isEmpty: noActivity,
     );
   }
+
+  /// Photographers always have a card; anyone else only with activity (an inactive
+  /// photographer counts as anyone else). Highest Business total first, Unassigned last.
+  static List<MemberCard> _memberCards(List<MemberRow> rows, List<BusinessMember> team) {
+    final byId = {for (final m in team) m.id: m};
+    final cards = <MemberCard>[];
+    for (final row in rows) {
+      final member = byId[row.memberId];
+      final role = member?.role.toLowerCase();
+      final card = _card(row, showsBusiness: true, isOwner: role == BusinessRole.owner.value);
+      final always = role == BusinessRole.photographer.value && member!.isActive;
+      if (always || card.hasActivity) cards.add(card);
+    }
+    return cards
+      ..sort((a, b) {
+        if (a.isUnassigned != b.isUnassigned) return a.isUnassigned ? 1 : -1;
+        final byTotal = b.totalBusiness.compareTo(a.totalBusiness);
+        return byTotal != 0 ? byTotal : a.name.compareTo(b.name);
+      });
+  }
+
+  static MemberCard _card(MemberRow m, {required bool showsBusiness, bool isOwner = false}) => MemberCard(
+        name: m.isUnassigned ? 'Unassigned' : m.name,
+        initials: m.isUnassigned ? '' : _initials(m.name),
+        isOwner: isOwner,
+        isUnassigned: m.isUnassigned,
+        done: m.appointmentsMade,
+        booked: m.appointmentsBooked,
+        deposit: m.depositIncome,
+        appointmentBusiness: m.shootingIncome - m.commissionShooting,
+        appointmentPhotographer: m.commissionShooting,
+        addonsBusiness: m.addonsIncome - m.commissionAddons,
+        addonsPhotographer: m.commissionAddons,
+        showsBusiness: showsBusiness,
+      );
 
   /// Own shoots are gross (the owner pays no commission to themselves). Every other assigned
   /// Member gets a slice; the unassigned shoots, which the Business keeps, only when there are any.
@@ -327,6 +452,8 @@ class DashboardViewState extends Equatable {
 
   @override
   List<Object?> get props => [
+        summary,
+        memberCards,
         myEarnings,
         ownerEarnings,
         totalIncome,

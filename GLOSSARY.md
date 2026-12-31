@@ -38,9 +38,15 @@
 
 **Team**: The Business Members of the Selected Business, as labelled in the app (not the login User), with the Member Commissions and Add-on Commissions each one earns.
 
-**Dashboard**: The financial view of the Selected Business over a chosen timeframe: income, booked revenue and earnings, compared with the previous period, plus the results of each Business Member. A Business Member without full access sees only their own results.
+**Dashboard**: The financial view of the Selected Business over a chosen Timeframe: Total income split into Business income and Photographer income, the logged-in Member's My earnings, one Member card per Business Member, and income over time. A photographer sees only their own Member card.
 
 **Timeframe**: The inclusive range of days a Dashboard covers; it opens on the current month.
+
+**Business income**: The part of the income the Business keeps: every Deposit, plus what is left of the Shooting session and Add-ons income after commissions.
+
+**Photographer income**: The commission Business Members earn on Shooting session and Add-ons income. The owner earns none.
+
+**Member card**: One Business Member's results over the Timeframe: Appointments made and booked, and their Business income and Photographer income. Every active photographer has one; anyone else only with activity.
 
 **My earnings**: What the logged-in Business Member earned over the Timeframe, shown to every Member who has a result row. For a photographer or admin it is their commission. For the owner it is what the Business keeps, split into their own shoots (shooting and add-ons income), the Business's share of each other Member's shoots, and the Business's share of deposits.
 
@@ -54,7 +60,7 @@
 
 **Commission rate**: A Member's commission as a share of what they shot over the Timeframe, as the backend computes it; not the configured Member Commission.
 
-**Unassigned**: The Dashboard row of Appointments that have no photographer yet; it is shown last in the members table, without a Commission rate.
+**Unassigned**: The Dashboard row of Appointments that have no photographer yet; it has a Member card only when it has activity, shown last, with Business income only.
 
 **Analytics**: Interactive, live, non-financial metrics about a Business's activity, such as Appointments per Appointment Status or load per Business Member. Not built yet.
 

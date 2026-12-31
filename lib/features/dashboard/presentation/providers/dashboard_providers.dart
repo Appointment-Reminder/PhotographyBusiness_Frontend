@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photography_business_frontend/core/network/dio_provider.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/business_providers.dart';
+import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
 import '../../data/datasources/overview_remote_datasource.dart';
 import '../../data/repositories/overview_repository_impl.dart';
 import '../../domain/entities/overview.dart';
@@ -86,8 +89,18 @@ final overviewProvider = FutureProvider.autoDispose<Overview>((ref) async {
   return result.fold((f) => throw DashboardLoadException(f.message), (o) => o);
 });
 
-/// What the Dashboard renders.
+/// What the Dashboard renders. The overview rows carry no Business Role, so the
+/// cards also need the Team.
 final dashboardProvider = FutureProvider.autoDispose<DashboardViewState>((ref) async {
+  final businessId = ref.watch(selectedBusinessProvider.select((b) => b?.id));
+  final team = businessId == null ? null : ref.watch(businessMembersProvider(businessId));
   final overview = await ref.watch(overviewProvider.future);
-  return DashboardViewState.fromOverview(overview);
+
+  // A photographer's own card needs no roles.
+  if (overview.business != null && team != null && team.members.isEmpty) {
+    // Still loading: this provider is rebuilt when the Team arrives.
+    if (team.isLoading) return Completer<DashboardViewState>().future;
+    if (team.error != null) throw DashboardLoadException(team.error!);
+  }
+  return DashboardViewState.fromOverview(overview, team: team?.members ?? const []);
 });

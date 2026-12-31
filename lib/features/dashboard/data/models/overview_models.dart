@@ -24,6 +24,7 @@ Overview overviewFromJson(Map<String, dynamic> j) {
             averageAppointmentValue: _d(b['average_appointment_value']),
             unresolvedAddons: b['unresolved_addons'],
             commissionsAboveBalance: b['commissions_above_balance'],
+            photographerShare: _d(b['photographer_share_total']),
           ),
     members: [
       for (final m in (j['members'] as List? ?? const []))
@@ -31,6 +32,7 @@ Overview overviewFromJson(Map<String, dynamic> j) {
           memberId: m['member_id'],
           name: m['name'] ?? '',
           income: _d(m['total_income']),
+          depositIncome: _d(m['deposit_income']),
           shootingIncome: _d(m['shooting_income']),
           addonsIncome: _d(m['addons_income']),
           bookedRevenue: _d(m['booked_revenue']),
