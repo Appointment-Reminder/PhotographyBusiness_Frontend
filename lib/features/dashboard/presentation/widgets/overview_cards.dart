@@ -1,4 +1,5 @@
-/// Cards the Dashboard no longer shows, kept so they can be shown again.
+/// The earnings cards, and the other overview cards the Dashboard does not show
+/// at the moment, kept so they can be shown again.
 library;
 
 import 'package:flutter/material.dart';

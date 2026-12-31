@@ -12,6 +12,7 @@ import '../providers/dashboard_providers.dart';
 import '../providers/state/dashboard_view_state.dart';
 import '../widgets/dashboard_styles.dart';
 import '../widgets/member_cards.dart';
+import '../widgets/overview_cards.dart';
 
 final _long = DateFormat('d MMM yyyy');
 
@@ -107,6 +108,13 @@ class _Body extends ConsumerWidget {
         if (data.summary != null) ...[
           TeamSummaryCard(summary: data.summary!, data: data),
           const SizedBox(height: 16),
+          if (data.ownerEarnings != null) ...[
+            SizedBox(width: double.infinity, child: OwnerEarningsCard(card: data.ownerEarnings!, data: data)),
+            const SizedBox(height: 16),
+          ] else if (data.myEarnings != null) ...[
+            SizedBox(width: double.infinity, child: EarningsCard(card: data.myEarnings!, data: data)),
+            const SizedBox(height: 16),
+          ],
         ],
         if (data.memberCards.isNotEmpty) ...[
           IncomeLegend(showsBusiness: data.summary != null),

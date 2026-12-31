@@ -18,12 +18,17 @@ class _Amount extends StatelessWidget {
     final style = AppTextStyles.body14.copyWith(fontWeight: bold ? FontWeight.w600 : null);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        Expanded(child: Text(label, style: style)),
-        ColorSquare(color),
-        const SizedBox(width: 8),
-        SizedBox(width: 80, child: Text(formatAmount(amount), textAlign: TextAlign.right, style: style)),
-      ]),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          ColorSquare(color),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 80,
+            child: Text(formatAmount(amount), textAlign: TextAlign.right, style: style),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -37,20 +42,20 @@ class TeamSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget figure(String label, double amount, {Color? color, Widget? below}) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              if (color != null) ...[
-                ColorSquare(color),
-                const SizedBox(width: 8),
-              ],
-              Text(label, style: AppTextStyles.muted14),
-            ]),
-            const SizedBox(height: 8),
-            Text(formatAmount(amount), style: AppTextStyles.heading24),
-            if (below != null) ...[const SizedBox(height: 6), below],
+            if (color != null) ...[ColorSquare(color), const SizedBox(width: 8)],
+            Text(label, style: AppTextStyles.muted14),
           ],
-        );
+        ),
+        const SizedBox(height: 8),
+        Text(formatAmount(amount), style: AppTextStyles.heading24),
+        if (below != null) ...[const SizedBox(height: 6), below],
+      ],
+    );
 
     return Container(
       width: double.infinity,
@@ -60,8 +65,11 @@ class TeamSummaryCard extends StatelessWidget {
         spacing: 64,
         runSpacing: 16,
         children: [
-          figure(summary.totalIncome.label, summary.totalIncome.value.toDouble(),
-              below: ChangeBadge(kpi: summary.totalIncome, data: data)),
+          figure(
+            summary.totalIncome.label,
+            summary.totalIncome.value.toDouble(),
+            below: ChangeBadge(kpi: summary.totalIncome, data: data),
+          ),
           figure('Business income', summary.business, color: businessColor),
           figure('Photographer income', summary.photographers, color: photographerColor),
         ],
@@ -77,15 +85,21 @@ class IncomeLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget item(Color color, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-          ColorSquare(color),
-          const SizedBox(width: 6),
-          Text(label, style: AppTextStyles.muted12),
-        ]);
-    return Wrap(spacing: 16, children: [
-      if (showsBusiness) item(businessColor, 'Business income'),
-      item(photographerColor, 'Photographer income'),
-    ]);
+    Widget item(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ColorSquare(color),
+        const SizedBox(width: 6),
+        Text(label, style: AppTextStyles.muted12),
+      ],
+    );
+    return Wrap(
+      spacing: 16,
+      children: [
+        if (showsBusiness) item(businessColor, 'Business income'),
+        item(photographerColor, 'Photographer income'),
+      ],
+    );
   }
 }
 
@@ -95,16 +109,18 @@ class MemberCardsGrid extends StatelessWidget {
   const MemberCardsGrid({super.key, required this.cards});
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-        const gap = 16.0;
-        final columns = constraints.maxWidth >= 1080 ? 3 : (constraints.maxWidth >= 700 ? 2 : 1);
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [for (final card in cards) SizedBox(width: width, child: _MemberCardView(card))],
-        );
-      });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 16.0;
+      final columns = constraints.maxWidth >= 1080 ? 3 : (constraints.maxWidth >= 700 ? 2 : 1);
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [for (final card in cards) SizedBox(width: width, child: _MemberCardView(card))],
+      );
+    },
+  );
 }
 
 class _MemberCardView extends StatelessWidget {
@@ -113,12 +129,22 @@ class _MemberCardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The owner's and Unassigned cards have no photographer lines but keep their
+    // room, so every card is the same size.
+    Widget photographerLine(String label, double amount, {bool bold = false}) => Visibility(
+      visible: card.showsPhotographer,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: _Amount(label, amount, photographerColor, bold: bold),
+    );
+
     List<Widget> section(String title, double business, double photographer) => [
-          const SizedBox(height: 8),
-          Text(title, style: AppTextStyles.muted12),
-          if (card.showsBusiness) _Amount('Business commission', business, businessColor),
-          if (card.showsPhotographer) _Amount('Photographer income', photographer, photographerColor),
-        ];
+      const SizedBox(height: 8),
+      Text(title, style: AppTextStyles.muted12),
+      if (card.showsBusiness) _Amount('Business commission', business, businessColor),
+      photographerLine('Photographer income', photographer),
+    ];
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -126,31 +152,40 @@ class _MemberCardView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            if (!card.isUnassigned) ...[
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: AppColors.TNB_greyText,
-                child: Text(card.initials, style: const TextStyle(fontSize: 11, color: Colors.white)),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(child: Text(card.name, overflow: TextOverflow.ellipsis, style: AppTextStyles.heading16)),
-            if (card.isOwner) Text('Owner', style: AppTextStyles.muted12),
-          ]),
+          SizedBox(
+            height: 32,
+            child: Row(
+              children: [
+                if (!card.isUnassigned) ...[
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.TNB_greyText,
+                    child: Text(card.initials, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Text(card.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.heading16),
+                ),
+                if (card.isOwner) Text('Owner', style: AppTextStyles.muted12),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
-          Wrap(spacing: 24, children: [
-            Text('${card.done} done', style: AppTextStyles.body14),
-            Text('${card.booked} booked', style: AppTextStyles.body14),
-          ]),
+          Wrap(
+            spacing: 24,
+            children: [
+              Text('${card.done} done', style: AppTextStyles.body14),
+              Text('${card.booked} booked', style: AppTextStyles.body14),
+            ],
+          ),
           const Divider(height: 24),
           if (card.showsBusiness) _Amount('Deposit income', card.deposit, businessColor),
           ...section('Appointments', card.appointmentBusiness, card.appointmentPhotographer),
           ...section('Add-ons', card.addonsBusiness, card.addonsPhotographer),
           const Divider(height: 24),
           if (card.showsBusiness) _Amount('Total business', card.totalBusiness, businessColor, bold: true),
-          if (card.showsPhotographer)
-            _Amount('Total photographer', card.totalPhotographer, photographerColor, bold: true),
+          photographerLine('Total photographer', card.totalPhotographer, bold: true),
         ],
       ),
     );
