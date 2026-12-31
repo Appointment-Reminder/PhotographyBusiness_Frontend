@@ -12,7 +12,8 @@ String isoDay(DateTime date) => '${date.year.toString().padLeft(4, '0')}-'
 /// The item in effect on [day]: the latest one whose effective day is [day] or
 /// earlier, else the first one. Null only when there are none.
 T? inEffectOn<T>(Iterable<T> items, DateTime day, DateTime Function(T) effectiveFrom) {
-  final sorted = items.toList()..sort((a, b) => effectiveFrom(a).compareTo(effectiveFrom(b)));
+  // A List<T> even when [items] is a list of a subtype, or `orElse` throws.
+  final sorted = List<T>.of(items)..sort((a, b) => effectiveFrom(a).compareTo(effectiveFrom(b)));
   if (sorted.isEmpty) return null;
   return sorted.lastWhere(
     (i) => !dayOf(effectiveFrom(i)).isAfter(dayOf(day)),

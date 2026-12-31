@@ -21,6 +21,8 @@ class CreateAppointmentUser extends Usecase<Appointment, CreateAppointmentParams
       packagePriceId: params.packagePriceId,
       clientFirstName: params.clientFirstName,
       clientLastName: params.clientLastName,
+      clientEmail: params.clientEmail,
+      clientPhone: params.clientPhone,
       appointmentDate: params.appointmentDate,
       bookedOn: params.bookedOn,
       priceAtBooking: params.priceAtBooking,

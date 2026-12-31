@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../domain/entities/appointment.dart';
 import '../../../domain/usecases/create_appointment.dart';
 import '../../../domain/usecases/update_appointment.dart';
 import '../../../domain/usecases/appointment_params.dart';
@@ -14,57 +13,44 @@ class AppointmentFormNotifier extends StateNotifier<AppointmentFormState> {
     required this.updateAppointment,
   }) : super(const AppointmentFormState());
 
-  /// Creates the appointment, then — if the user typed an email/phone —
-  /// immediately PATCHes them in, since AppointmentCreate has nowhere to put
-  /// them. Remove the second call once the backend adds those two fields to
-  /// AppointmentCreate directly.
-  ///
-  /// Either.fold can't have an async right-branch without both branches
-  /// sharing a Future<T> return type, so this walks the result manually
-  /// instead of chaining fold calls.
+  /// Creates the appointment, then PATCHes in what AppointmentCreate does not
+  /// accept. True once the appointment exists, even if that PATCH failed; the
+  /// state then carries the error.
   Future<bool> create(CreateAppointmentParams params) async {
     state = state.copyWith(isSubmitting: true, error: null);
     final result = await createAppointment(params);
 
-    Appointment? created;
-    String? createError;
-    result.fold((f) => createError = f.message, (a) => created = a);
+    final created = result.fold((f) {
+      state = state.copyWith(isSubmitting: false, error: f.message);
+      return null;
+    }, (a) => a);
+    if (created == null) return false;
 
-    if (created == null) {
-      state = state.copyWith(isSubmitting: false, error: createError);
-      return false;
-    }
-
-    if (params.clientEmail == null && params.clientPhone == null) {
+    if (params.appointmentLocation == null &&
+        params.appointmentDuration == null &&
+        params.appointmentNote == null &&
+        params.numberOfPersons == null) {
       state = state.copyWith(isSubmitting: false, saved: created);
       return true;
     }
 
-    final businessId = params.businessId ?? created!.businessId;
-    final patchResult = await updateAppointment(UpdateAppointmentParams(
-      businessId: businessId,
-      appointmentId: created!.id,
-      clientFirstName: created!.clientFirstName,
-      clientLastName: created!.clientLastName,
-      clientEmail: params.clientEmail,
-      clientPhone: params.clientPhone,
+    final patched = await updateAppointment(UpdateAppointmentParams(
+      businessId: created.businessId,
+      appointmentId: created.id,
+      appointmentLocation: params.appointmentLocation,
+      appointmentDuration: params.appointmentDuration,
+      appointmentNote: params.appointmentNote,
+      numberOfPersons: params.numberOfPersons,
     ));
-
-    Appointment? patched;
-    String? patchError;
-    patchResult.fold((f) => patchError = f.message, (a) => patched = a);
-
-    if (patched == null) {
-      // Appointment was created; only the email/phone patch failed.
-      state = state.copyWith(
+    patched.fold(
+      (f) => state = state.copyWith(
         isSubmitting: false,
         saved: created,
-        error: 'Created, but saving email/phone failed: $patchError',
-      );
-      return true;
-    }
-
-    state = state.copyWith(isSubmitting: false, saved: patched);
+        error: 'Appointment created, but location, duration, persons and notes '
+            'were not saved: ${f.message}',
+      ),
+      (a) => state = state.copyWith(isSubmitting: false, saved: a),
+    );
     return true;
   }
 

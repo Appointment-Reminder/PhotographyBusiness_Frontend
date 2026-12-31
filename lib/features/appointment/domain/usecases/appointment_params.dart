@@ -8,9 +8,6 @@ class CreateAppointmentParams extends Equatable {
   final int packagePriceId;
   final String clientFirstName;
   final String clientLastName;
-  // Not accepted by AppointmentCreate today — carried here so the notifier
-  // can fire a follow-up PATCH right after creation. Drop this once the
-  // backend adds client_email/client_phone to AppointmentCreate.
   final String? clientEmail;
   final String? clientPhone;
   final DateTime appointmentDate;

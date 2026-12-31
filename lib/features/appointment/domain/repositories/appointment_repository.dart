@@ -11,6 +11,8 @@ abstract class AppointmentRepository {
     required int packagePriceId,
     required String clientFirstName,
     required String clientLastName,
+    String? clientEmail,
+    String? clientPhone,
     required DateTime appointmentDate,
     DateTime? bookedOn,
     required double priceAtBooking,
