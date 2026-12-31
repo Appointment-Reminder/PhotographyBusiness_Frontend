@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photography_business_frontend/core/error/failure.dart';
 import 'package:photography_business_frontend/features/business/domain/entities/business.dart';
+import 'package:photography_business_frontend/features/business/domain/entities/business_member.dart';
+import 'package:photography_business_frontend/features/business/domain/repositories/business_member_repository.dart';
 import 'package:photography_business_frontend/features/business/presentation/providers/business_providers.dart';
+import 'package:photography_business_frontend/features/business/presentation/providers/member_providers.dart';
 import 'package:photography_business_frontend/features/dashboard/domain/entities/overview.dart';
 import 'package:photography_business_frontend/features/dashboard/domain/entities/timeframe.dart';
 import 'package:photography_business_frontend/features/dashboard/domain/repositories/overview_repository.dart';
@@ -37,6 +40,27 @@ class FakeOverviewRepository implements OverviewRepository {
     return f != null ? Left(f) : Right(overview);
   }
 }
+
+class FakeMemberRepository extends Fake implements BusinessMemberRepository {
+  List<BusinessMember> members = const [];
+  Failure? failure;
+
+  @override
+  Future<Either<Failure, List<BusinessMember>>> getBusinessMembers(int businessId) async {
+    final f = failure;
+    return f != null ? Left(f) : Right(members);
+  }
+}
+
+BusinessMember _member(int id, String role, {bool isActive = true}) => BusinessMember(
+      id: id,
+      businessId: 1,
+      userId: id,
+      role: role,
+      invitedAt: DateTime(2026),
+      isActive: isActive,
+      createdAt: DateTime(2026),
+    );
 
 Business _business(int id) => Business(
       id: id,
@@ -165,15 +189,18 @@ Comparison _comparison({
 
 void main() {
   late FakeOverviewRepository repo;
+  late FakeMemberRepository team;
   late StateProvider<int> businessId;
   late ProviderContainer container;
   var subscribed = false;
 
   setUp(() {
     repo = FakeOverviewRepository();
+    team = FakeMemberRepository();
     businessId = StateProvider<int>((_) => 1);
     container = ProviderContainer(overrides: [
       overviewRepositoryProvider.overrideWithValue(repo),
+      businessMemberRepositoryProvider.overrideWithValue(team),
       clockProvider.overrideWithValue(() => DateTime(2026, 10, 15, 14, 30)),
       selectedBusinessProvider.overrideWith((ref) => _business(ref.watch(businessId))),
     ]);
@@ -678,6 +705,132 @@ void main() {
       final s = await loaded();
 
       expect(s.isEmpty, isFalse);
+    });
+  });
+
+  group('member cards', () {
+    const sam = MemberRow(
+      memberId: 8,
+      name: 'Sam Lee',
+      income: 1350,
+      depositIncome: 550,
+      shootingIncome: 700,
+      addonsIncome: 100,
+      bookedRevenue: 0,
+      appointmentsMade: 8,
+      appointmentsBooked: 11,
+      commissionEarned: 330,
+      commissionShooting: 300,
+      commissionAddons: 30,
+    );
+
+    test('split each Member income between the Business and the photographer', () async {
+      team.members = [_member(8, 'photographer')];
+      repo.overview = const Overview(business: _figures, members: [sam]);
+      final card = (await loaded()).memberCards.single;
+
+      expect((card.name, card.initials), ('Sam Lee', 'SL'));
+      expect((card.done, card.booked), (8, 11));
+      expect(card.deposit, 550);
+      expect((card.appointmentBusiness, card.appointmentPhotographer), (400, 300));
+      expect((card.addonsBusiness, card.addonsPhotographer), (70, 30));
+      expect((card.totalBusiness, card.totalPhotographer), (1020, 330));
+      expect((card.showsBusiness, card.showsPhotographer, card.isOwner), (true, true, false));
+    });
+  });
+
+  group('who gets a card', () {
+    MemberRow row(int? id, String name, {double shooting = 0, int booked = 0}) => MemberRow(
+          memberId: id,
+          name: name,
+          income: shooting,
+          shootingIncome: shooting,
+          bookedRevenue: 0,
+          appointmentsMade: 0,
+          appointmentsBooked: booked,
+          commissionEarned: 0,
+        );
+
+    Future<List<MemberCard>> cardsFor(List<MemberRow> rows) async {
+      repo.overview = Overview(business: _figures, members: rows);
+      return (await loaded()).memberCards;
+    }
+
+    test('every photographer, even with zeros; anyone else only with activity', () async {
+      team.members = [
+        _member(1, 'photographer'),
+        _member(2, 'owner'),
+        _member(3, 'admin'),
+        _member(4, 'assistant'),
+        _member(5, 'photographer', isActive: false),
+      ];
+      final cards = await cardsFor([
+        row(1, 'Idle photographer'),
+        row(2, 'Idle owner'),
+        row(3, 'Busy admin', booked: 1),
+        row(4, 'Idle assistant'),
+        row(5, 'Gone photographer'),
+        row(null, ''),
+      ]);
+
+      expect(cards.map((c) => c.name), ['Busy admin', 'Idle photographer']);
+    });
+
+    test('highest Business total first, Unassigned last', () async {
+      team.members = [_member(1, 'photographer'), _member(2, 'photographer')];
+      final cards = await cardsFor([
+        row(null, '', shooting: 900),
+        row(1, 'Low', shooting: 10),
+        row(2, 'High', shooting: 500),
+      ]);
+
+      expect(cards.map((c) => c.name), ['High', 'Low', 'Unassigned']);
+    });
+
+    test('the owner and Unassigned show Business lines only', () async {
+      team.members = [_member(2, 'owner')];
+      final cards = await cardsFor([row(2, 'Olive', shooting: 100), row(null, '', booked: 3)]);
+
+      expect(cards.map((c) => (c.isOwner, c.showsPhotographer, c.showsBusiness)),
+          [(true, false, true), (false, false, true)]);
+      expect(cards.first.totalBusiness, 100);
+    });
+
+    test('a photographer sees only their own card, without Business lines or summary', () async {
+      repo.overview = const Overview(members: [_me], myMemberId: 7);
+      final s = await loaded();
+
+      expect(s.summary, isNull);
+      expect(s.memberCards.map((c) => (c.name, c.showsBusiness, c.showsPhotographer)), [('Noah', false, true)]);
+      expect(s.memberCards.single.totalPhotographer, 70);
+    });
+
+    test('a Team that cannot be loaded is an error', () async {
+      team.failure = const ServerFailure('no team');
+      repo.overview = const Overview(business: _figures);
+
+      await expectLater(loaded(), throwsA(anything));
+      expect(container.read(dashboardProvider).error.toString(), 'no team');
+    });
+  });
+
+  group('summary', () {
+    test('splits Total income between the Business and the photographers', () async {
+      repo.overview = Overview(
+        business: const BusinessFigures(
+          totalIncome: 1000,
+          photographerShare: 330,
+          bookedRevenue: 0,
+          appointmentsMade: 0,
+          unresolvedAddons: 0,
+          commissionsAboveBalance: 0,
+        ),
+        comparison: _comparison(),
+      );
+      final summary = (await loaded()).summary!;
+
+      expect((summary.business, summary.photographers), (670, 330));
+      expect((summary.totalIncome.value, summary.totalIncome.changePercent), (1000, 10));
     });
   });
 
